@@ -293,7 +293,7 @@
         }
       }
       for (let y = tpl.left.yStart; y < rows + tpl.left.yEndOffset; y++) {
-        if (y === 15) continue; // baris 16 terbuka
+        if (y === 15 || y === 17) continue; // baris 16 & 18 terbuka
         drawObjectRotated(tpl.left.object, tpl.left.x, y, tpl.left.rotate);
         drawObjectRotated(tpl.right.object, cols + tpl.right.xOffset, y, tpl.right.rotate);
       }
