@@ -1,0 +1,130 @@
+package server
+
+import (
+	"fmt"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	office "antigravity-monitor"
+	"antigravity-monitor/internal/proxy"
+)
+
+// NewMux builds the HTTP handler for the Any Office monitor server.
+func NewMux(lsAddr, csrfToken string) http.Handler {
+	client := &http.Client{Timeout: 5 * time.Second}
+	mux := http.NewServeMux()
+
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/" {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		if data, err := os.ReadFile("index.html"); err == nil {
+			_, _ = w.Write(data)
+			return
+		}
+		_, _ = w.Write(office.IndexHTML)
+	})
+
+	mux.HandleFunc("/library", serveHTML("library.html"))
+	mux.HandleFunc("/character", serveHTML("character.html"))
+
+	mux.Handle("/assets/gba/", http.StripPrefix("/assets/gba/", http.FileServer(http.Dir("assets/gba"))))
+	mux.HandleFunc("/assets/atlas.png", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "image/png")
+		_, _ = w.Write(office.AtlasPNG)
+	})
+	mux.HandleFunc("/assets/atlas.json", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write(office.AtlasJSON)
+	})
+
+	mux.HandleFunc("/api/health", func(w http.ResponseWriter, r *http.Request) {
+		proxy.WriteJSON(w, http.StatusOK, map[string]any{
+			"ok":        lsAddr != "" && csrfToken != "",
+			"lsAddress": lsAddr,
+			"runtime":   "go",
+		})
+	})
+	mux.HandleFunc("/api/conversations", proxy.ConversationHandler(client, lsAddr, csrfToken, "ListConversations"))
+	mux.HandleFunc("/api/conversation", proxy.ConversationHandler(client, lsAddr, csrfToken, "GetConversation"))
+	mux.HandleFunc("/api/characters", charactersHandler)
+	mux.HandleFunc("/api/reload", reloadHandler)
+
+	return mux
+}
+
+func serveHTML(path string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		if data, err := os.ReadFile(path); err == nil {
+			_, _ = w.Write(data)
+			return
+		}
+		http.NotFound(w, r)
+	}
+}
+
+func charactersHandler(w http.ResponseWriter, r *http.Request) {
+	type charItem struct {
+		Category string `json:"category"`
+		Name     string `json:"name"`
+		Path     string `json:"path"`
+	}
+	var items []charItem
+	_ = filepath.WalkDir("assets/gba", func(p string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return nil
+		}
+		if strings.HasSuffix(strings.ToLower(d.Name()), ".png") {
+			rel, _ := filepath.Rel("assets/gba", p)
+			parts := strings.Split(filepath.ToSlash(rel), "/")
+			cat := "Other"
+			if len(parts) > 1 {
+				cat = parts[0]
+			}
+			items = append(items, charItem{
+				Category: cat,
+				Name:     strings.TrimSuffix(d.Name(), filepath.Ext(d.Name())),
+				Path:     "/assets/gba/" + filepath.ToSlash(rel),
+			})
+		}
+		return nil
+	})
+	proxy.WriteJSON(w, http.StatusOK, items)
+}
+
+func reloadHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "text/event-stream")
+	w.Header().Set("Cache-Control", "no-cache")
+	w.Header().Set("Connection", "keep-alive")
+	flusher, ok := w.(http.Flusher)
+	if !ok {
+		return
+	}
+
+	var lastMod time.Time
+	if info, err := os.Stat("index.html"); err == nil {
+		lastMod = info.ModTime()
+	}
+
+	ticker := time.NewTicker(500 * time.Millisecond)
+	defer ticker.Stop()
+
+	for {
+		select {
+		case <-r.Context().Done():
+			return
+		case <-ticker.C:
+			if info, err := os.Stat("index.html"); err == nil && info.ModTime().After(lastMod) {
+				lastMod = info.ModTime()
+				_, _ = fmt.Fprintf(w, "data: reload\n\n")
+				flusher.Flush()
+			}
+		}
+	}
+}
