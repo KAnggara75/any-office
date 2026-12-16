@@ -92,6 +92,42 @@
       ctx.drawImage(atlasImg, sx, sy, TILE, TILE, gx * STEP, gy * STEP, STEP, STEP);
     }
 
+    function drawObject(name, gx, gy) {
+      const grid = atlas.objects[name];
+      if (!grid) return;
+      for (let r = 0; r < grid.length; r++) {
+        for (let c = 0; c < grid[r].length; c++) {
+          drawTileId(grid[r][c], gx + c, gy + r);
+        }
+      }
+    }
+
+    function drawObjectRotated(name, gx, gy, deg) {
+      const grid = atlas.objects[name];
+      if (!grid) return;
+      const gh = grid.length;
+      const gw = grid[0].length;
+      const cx = (gx + gw / 2) * STEP;
+      const cy = (gy + gh / 2) * STEP;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate((deg * Math.PI) / 180);
+      for (let r = 0; r < gh; r++) {
+        for (let c = 0; c < gw; c++) {
+          const tileId = grid[r][c];
+          if (tileId == null) continue;
+          const sx = (tileId % atlas.columns) * TILE;
+          const sy = Math.floor(tileId / atlas.columns) * TILE;
+          ctx.drawImage(
+            atlasImg, sx, sy, TILE, TILE,
+            (c - gw / 2) * STEP, (r - gh / 2) * STEP, STEP, STEP
+          );
+        }
+      }
+      ctx.restore();
+    }
+
     function fillFloor(name, x0, y0, w, h) {
       const grid = atlas.objects[name];
       if (!grid) return;
@@ -113,7 +149,21 @@
       const cols = Math.ceil(canvas.width / STEP);
       const rows = Math.ceil(canvas.height / STEP);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Lantai penuh
       fillFloor(floorSelect.value, 0, 0, cols, rows);
+
+      // Dinding atas (0°) & bawah (180°)
+      for (let x = 0; x < cols; x++) {
+        drawObject("wall", x, -1);
+        drawObjectRotated("wall", x, rows - 2, 180);
+      }
+
+      // Dinding kiri (-90°) & kanan (90°)
+      for (let y = 1; y < rows - 3; y++) {
+        drawObjectRotated("wall", -1, y, -90);
+        drawObjectRotated("wall", cols, y, 90);
+      }
     }
 
     floorSelect.addEventListener("change", () => {
