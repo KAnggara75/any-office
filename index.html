@@ -62,15 +62,20 @@
       <option value="floor_blue">Blue</option>
       <option value="floor_mustard">Mustard</option>
     </select>
+    <label style="display:flex;align-items:center;gap:4px;cursor:pointer;">
+      <input type="checkbox" id="gridToggle" checked /> Grid
+    </label>
   </div>
 
   <canvas id="officeCanvas"></canvas>
 
   <script>
     const STORAGE_KEY = "any_office_floor";
+    const GRID_KEY = "any_office_grid";
     const canvas = document.getElementById("officeCanvas");
     const ctx = canvas.getContext("2d");
     const floorSelect = document.getElementById("floorSelect");
+    const gridToggle = document.getElementById("gridToggle");
 
     const TILE = 16;
     const SCALE = 2;
@@ -83,6 +88,10 @@
     const savedFloor = localStorage.getItem(STORAGE_KEY);
     if (savedFloor && [...floorSelect.options].some(o => o.value === savedFloor)) {
       floorSelect.value = savedFloor;
+    }
+    const savedGrid = localStorage.getItem(GRID_KEY);
+    if (savedGrid !== null) {
+      gridToggle.checked = savedGrid === "true";
     }
 
     function drawTileId(tileId, gx, gy) {
@@ -140,6 +149,69 @@
       }
     }
 
+    const WALL_TEMPLATE = {
+      top: { object: "wall", y: -2, xStart: 0, xEndOffset: 0, rotate: 0 },
+      bottom: { object: "wall", yOffset: -2, xStart: 0, xEndOffset: 0, rotate: 180 },
+      left: { object: "wall", x: -1, yStart: 0, yEndOffset: -3, rotate: -90 },
+      right: { object: "wall", xOffset: 0, yStart: 0, yEndOffset: -3, rotate: 90 },
+    };
+
+    function drawPerimeterWalls(cols, rows, tpl = WALL_TEMPLATE) {
+      for (let x = tpl.top.xStart; x < cols + tpl.top.xEndOffset; x++) {
+        drawObject(tpl.top.object, x, tpl.top.y);
+        drawObjectRotated(tpl.bottom.object, x, rows + tpl.bottom.yOffset, tpl.bottom.rotate);
+      }
+      for (let y = tpl.left.yStart; y < rows + tpl.left.yEndOffset; y++) {
+        drawObjectRotated(tpl.left.object, tpl.left.x, y, tpl.left.rotate);
+        drawObjectRotated(tpl.right.object, cols + tpl.right.xOffset, y, tpl.right.rotate);
+      }
+    }
+
+    function colLabel(idx) {
+      let label = "";
+      let n = idx;
+      while (n >= 0) {
+        label = String.fromCharCode(65 + (n % 26)) + label;
+        n = Math.floor(n / 26) - 1;
+      }
+      return label;
+    }
+
+    function drawChessGrid(cols, rows) {
+      ctx.save();
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
+      ctx.lineWidth = 1;
+      for (let x = 0; x <= cols; x++) {
+        ctx.beginPath();
+        ctx.moveTo(x * STEP, 0);
+        ctx.lineTo(x * STEP, rows * STEP);
+        ctx.stroke();
+      }
+      for (let y = 0; y <= rows; y++) {
+        ctx.beginPath();
+        ctx.moveTo(0, y * STEP);
+        ctx.lineTo(cols * STEP, y * STEP);
+        ctx.stroke();
+      }
+
+      ctx.font = "bold 10px monospace";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      for (let x = 0; x < cols; x++) {
+        ctx.fillStyle = "rgba(17, 16, 16, 0.65)";
+        ctx.fillRect(x * STEP + 4, 4, STEP - 8, 14);
+        ctx.fillStyle = "#fbbf24";
+        ctx.fillText(colLabel(x), x * STEP + STEP / 2, 11);
+      }
+      for (let y = 1; y < rows; y++) {
+        ctx.fillStyle = "rgba(17, 16, 16, 0.65)";
+        ctx.fillRect(4, y * STEP + 8, 22, 16);
+        ctx.fillStyle = "#fbbf24";
+        ctx.fillText(String(y + 1), 15, y * STEP + 16);
+      }
+      ctx.restore();
+    }
+
     function render() {
       if (!atlasReady) return;
       canvas.width = window.innerWidth;
@@ -153,21 +225,21 @@
       // Lantai penuh
       fillFloor(floorSelect.value, 0, 0, cols, rows);
 
-      // Dinding atas (0°) & bawah (180°)
-      for (let x = 0; x < cols; x++) {
-        drawObject("wall", x, -1);
-        drawObjectRotated("wall", x, rows - 2, 180);
-      }
+      // Dinding keliling dari template
+      drawPerimeterWalls(cols, rows);
 
-      // Dinding kiri (-90°) & kanan (90°)
-      for (let y = 1; y < rows - 3; y++) {
-        drawObjectRotated("wall", -1, y, -90);
-        drawObjectRotated("wall", cols, y, 90);
+      // Koordinat catur (opsional)
+      if (gridToggle.checked) {
+        drawChessGrid(cols, rows);
       }
     }
 
     floorSelect.addEventListener("change", () => {
       localStorage.setItem(STORAGE_KEY, floorSelect.value);
+      render();
+    });
+    gridToggle.addEventListener("change", () => {
+      localStorage.setItem(GRID_KEY, gridToggle.checked);
       render();
     });
 
