@@ -132,7 +132,10 @@
       </div>
 
       <div class="panel-section">
-        <h3>Agent Aktif (24 Jam)</h3>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+          <h3 style="margin-bottom:0;">Agent Aktif (24 Jam)</h3>
+          <button id="raffleBtn" style="background:#d97706;color:#fff;border:none;border-radius:5px;padding:3px 8px;font-size:0.72rem;font-weight:600;cursor:pointer;">Raffle Model</button>
+        </div>
         <div id="agentList" style="display:flex;flex-direction:column;gap:6px;max-height:360px;overflow-y:auto;">
           <span style="color:#8c857e;">Memuat...</span>
         </div>
@@ -161,6 +164,33 @@
     let manX = 46, manDir = -1;
     let womenX = 12, womenDir = 1;
     let naviX = 32, naviDir = -1;
+    const AGENT_MODEL_POOL = [
+      "navi", "kid", "man", "women", "anetta", "chaud", "cossak",
+      "famaous", "haruka", "mari", "match", "saiko", "sanayama"
+    ];
+    const AGENT_MODELS_KEY = "any_office_agent_models";
+    let agentModelMap = {};
+    try {
+      agentModelMap = JSON.parse(localStorage.getItem(AGENT_MODELS_KEY) || "{}");
+    } catch (_) {}
+
+    function getAgentModel(id) {
+      if (!agentModelMap[id] || !AGENT_MODEL_POOL.includes(agentModelMap[id])) {
+        agentModelMap[id] = AGENT_MODEL_POOL[Math.floor(Math.random() * AGENT_MODEL_POOL.length)];
+        localStorage.setItem(AGENT_MODELS_KEY, JSON.stringify(agentModelMap));
+      }
+      return agentModelMap[id];
+    }
+
+    function raffleAgentModels() {
+      activeAgents24h.forEach(c => {
+        agentModelMap[c.id] = AGENT_MODEL_POOL[Math.floor(Math.random() * AGENT_MODEL_POOL.length)];
+      });
+      localStorage.setItem(AGENT_MODELS_KEY, JSON.stringify(agentModelMap));
+      renderAgentList();
+      render();
+    }
+
     const WORKSTATIONS = [
       { desk: "L4",  chair: "M6",   seat: "M7"   },
       { desk: "Q4",  chair: "R6",   seat: "R7"   },
@@ -774,22 +804,22 @@
         const title = c.annotations?.title || c.state?.summary || "agent";
         const color = AGENT_COLORS[idx % AGENT_COLORS.length];
         const isRunning = c.state?.runState === "RUN_STATE_RUNNING";
-        const navi = sprites["navi"];
-        if (navi) {
-          const keys = Object.keys(navi.frames);
-          const idleFrames = [
-            "navi_idle_down_left_0",
-            "navi_idle_down_right_0",
-            "navi_idle_up_left_0",
-            "navi_idle_up_right_0",
-          ];
-          let frameName = idleFrames[(Math.floor(tick / 6) + idx) % idleFrames.length];
+        const modelName = getAgentModel(c.id);
+        const sp = sprites[modelName];
+        if (sp) {
+          const prefix = modelName === "women" ? "woman" : modelName;
+          const keys = Object.keys(sp.frames);
+          const idleKeys = keys.filter(k => k.startsWith(`${prefix}_idle_`)).sort();
+          let frameName = idleKeys.length > 0
+            ? idleKeys[(Math.floor(tick / 6) + idx) % idleKeys.length]
+            : keys[0];
           if (isRunning) {
-            const frontKeys = keys.filter(k => k.startsWith("navi_front")).sort();
-            if (frontKeys.length > 0) frameName = frontKeys[tick % frontKeys.length];
+            let activeKeys = keys.filter(k => k.startsWith(`${prefix}_front`) || k.startsWith(`${prefix}_walk_down`)).sort();
+            if (activeKeys.length === 0) activeKeys = keys;
+            frameName = activeKeys[tick % activeKeys.length];
           }
-          const f = (navi.frames[frameName] || Object.values(navi.frames)[0]).frame;
-          drawSpriteByHeight(navi.sheet, f, gx, gy);
+          const f = (sp.frames[frameName] || Object.values(sp.frames)[0]).frame;
+          drawSpriteByHeight(sp.sheet, f, gx, gy);
         } else {
           drawCharacter(gx, gy, color);
         }
@@ -850,6 +880,48 @@
       NEW_MODELS.forEach(loadSpriteSheet);
     }
 
+    document.getElementById("agentList").addEventListener("change", (e) => {
+      if (e.target.classList.contains("agent-model-select")) {
+        agentModelMap[e.target.dataset.agentId] = e.target.value;
+        localStorage.setItem(AGENT_MODELS_KEY, JSON.stringify(agentModelMap));
+        render();
+      }
+    });
+
+    let lastAgentSig = "";
+    function renderAgentList(force = false) {
+      const listEl = document.getElementById("agentList");
+      const sig = activeAgents24h.map(c => `${c.id}:${c.state?.runState}:${getAgentModel(c.id)}`).join("|");
+      if (!force && sig === lastAgentSig) return;
+      lastAgentSig = sig;
+
+      if (activeAgents24h.length === 0) {
+        listEl.innerHTML = `<span style="color:#8c857e;">Tidak ada agent aktif dalam 24 jam terakhir.</span>`;
+        return;
+      }
+      listEl.innerHTML = activeAgents24h.map((c, idx) => {
+        const title = c.annotations?.title || c.state?.summary || "(tanpa judul)";
+        const isRunning = c.state?.runState === "RUN_STATE_RUNNING";
+        const dot = isRunning ? "#22c55e" : "#78716c";
+        const time = new Date(c.state.updateTime).toLocaleTimeString("id-ID");
+        const color = AGENT_COLORS[idx % AGENT_COLORS.length];
+        const model = getAgentModel(c.id);
+        const opts = AGENT_MODEL_POOL.map(m => `<option value="${m}" ${m === model ? "selected" : ""}>${m}</option>`).join("");
+        return `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 8px;background:#181616;border-radius:6px;border:1px solid #2c2828;">
+            <div style="display:flex;align-items:center;gap:6px;min-width:0;flex:1;">
+              <span style="width:8px;height:8px;border-radius:2px;background:${color};flex-shrink:0;"></span>
+              <span style="color:#f3efe9;font-size:0.78rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${title}</span>
+            </div>
+            <select data-agent-id="${c.id}" class="agent-model-select" style="background:#201d1d;color:#fbbf24;border:1px solid #332e29;border-radius:4px;font-size:0.7rem;padding:2px 4px;cursor:pointer;">
+              ${opts}
+            </select>
+            <span style="font-size:0.68rem;color:${dot};flex-shrink:0;">${isRunning ? "RUN" : time}</span>
+          </div>
+        `;
+      }).join("");
+    }
+
     async function fetchActiveAgents() {
       try {
         const res = await fetch("/api/conversations", {
@@ -863,32 +935,14 @@
           .filter(c => c.state?.updateTime && new Date(c.state.updateTime).getTime() >= cutoff)
           .sort((a, b) => new Date(b.state.updateTime) - new Date(a.state.updateTime));
 
-        const listEl = document.getElementById("agentList");
-        if (activeAgents24h.length === 0) {
-          listEl.innerHTML = `<span style="color:#8c857e;">Tidak ada agent aktif dalam 24 jam terakhir.</span>`;
-        } else {
-          listEl.innerHTML = activeAgents24h.map((c, idx) => {
-            const title = c.annotations?.title || c.state?.summary || "(tanpa judul)";
-            const isRunning = c.state?.runState === "RUN_STATE_RUNNING";
-            const dot = isRunning ? "#22c55e" : "#78716c";
-            const time = new Date(c.state.updateTime).toLocaleTimeString("id-ID");
-            const color = AGENT_COLORS[idx % AGENT_COLORS.length];
-            return `
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;background:#181616;border-radius:6px;border:1px solid #2c2828;">
-                <div style="display:flex;align-items:center;gap:8px;min-width:0;">
-                  <span style="width:10px;height:10px;border-radius:3px;background:${color};flex-shrink:0;"></span>
-                  <span style="color:#f3efe9;font-size:0.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${title}</span>
-                </div>
-                <span style="font-size:0.7rem;color:${dot};flex-shrink:0;">${isRunning ? "RUN" : time}</span>
-              </div>
-            `;
-          }).join("");
-        }
+        renderAgentList();
         render();
       } catch (e) {
         document.getElementById("agentList").innerHTML = `<span style="color:#ef4444;">Gagal memuat agent.</span>`;
       }
     }
+
+    document.getElementById("raffleBtn").addEventListener("click", raffleAgentModels);
 
     window.addEventListener("resize", render);
     init();
