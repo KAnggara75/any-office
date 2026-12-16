@@ -157,7 +157,7 @@
     let atlasReady = false;
     let sprites = {};
     let tick = 0;
-    let kidX = 2, kidDir = 1;
+    let kidX = 0, kidDir = 1, kidHiddenUntil = 0;
     let manX = 46, manDir = -1;
     let womenX = 12, womenDir = 1;
     let naviX = 32, naviDir = -1;
@@ -182,7 +182,7 @@
 
     function drawBubble(gx, gy, text) {
       const px = gx * STEP + STEP / 2;
-      const py = gy * STEP - 26;
+      const py = gy * STEP - 41;
       ctx.save();
       ctx.font = "bold 10px monospace";
       const w = Math.max(44, ctx.measureText(text).width + 14);
@@ -293,6 +293,7 @@
         }
       }
       for (let y = tpl.left.yStart; y < rows + tpl.left.yEndOffset; y++) {
+        if (y === 15) continue; // baris 16 terbuka
         drawObjectRotated(tpl.left.object, tpl.left.x, y, tpl.left.rotate);
         drawObjectRotated(tpl.right.object, cols + tpl.right.xOffset, y, tpl.right.rotate);
       }
@@ -489,20 +490,34 @@
         drawObject("wall", x, 11);
       }
 
-      // Pintu kaca di E12
+      // Pintu kaca di E12 & pintu terbuka di AD30
       const glassDoorPos = parseCellRef("E12");
       if (glassDoorPos) drawObject("door_glass", glassDoorPos.x, glassDoorPos.y);
+      const doorwayPos = parseCellRef("AD30");
+      if (doorwayPos) drawObject("door_glass", doorwayPos.x, doorwayPos.y);
 
       // Standing desk di B4 & kursi kerja di B6
       const sdPos = parseCellRef("B4");
       if (sdPos) drawObject("standing_desk", sdPos.x, sdPos.y);
-      const chairPos = parseCellRef("C5");
+      const chairPos = parseCellRef("C6");
       if (chairPos) {
-        drawObject("chair_up_pink", chairPos.x, chairPos.y);
+        const sp = sprites["man"];
+        const slowTick = Math.floor(tick / 5);
+        if (sp) {
+          const f = (sp.frames["man_idle_up_0"] || Object.values(sp.frames)[0]).frame;
+          const bob = slowTick % 2 === 0 ? 0 : -2;
+          ctx.drawImage(
+            sp.sheet, f.x, f.y, f.w, f.h,
+            chairPos.x * STEP, (chairPos.y - 1) * STEP + bob, STEP, Math.round(STEP * (f.h / f.w))
+          );
+        }
+        drawBubble(chairPos.x, chairPos.y, slowTick % 2 === 0 ? "Working." : "Working..");
       }
 
-      // kid.png (baris 16), man.png (baris 18), women.png (baris 20), navi.png (baris 22)
-      drawAnimatedSprite("kid", kidX, 15, kidDir);
+      // kid.png (baris 18, jalan kiri -> kanan, hide 3s), man.png (baris 18), women.png (baris 20), navi.png (baris 22)
+      if (Date.now() >= kidHiddenUntil) {
+        drawAnimatedSprite("kid", kidX, 17, 1);
+      }
       drawAnimatedSprite("man", manX, 17, manDir);
       drawAnimatedSprite("women", womenX, 19, womenDir);
       drawAnimatedSprite("navi", naviX, 21, naviDir);
@@ -621,9 +636,14 @@
     setInterval(fetchActiveAgents, 3000);
     setInterval(() => {
       tick++;
-      kidX += kidDir * 0.25;
-      if (kidX >= 46) { kidX = 46; kidDir = -1; }
-      if (kidX <= 2) { kidX = 2; kidDir = 1; }
+      const cols = Math.ceil((canvas.width || window.innerWidth) / STEP);
+      if (Date.now() >= kidHiddenUntil) {
+        kidX += 0.25;
+        if (kidX > cols) {
+          kidHiddenUntil = Date.now() + 3000;
+          kidX = 0;
+        }
+      }
       manX += manDir * 0.25;
       if (manX >= 46) { manX = 46; manDir = -1; }
       if (manX <= 2) { manX = 2; manDir = 1; }
