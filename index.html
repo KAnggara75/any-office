@@ -162,8 +162,7 @@
     let womenX = 12, womenDir = 1;
     let naviX = 32, naviDir = -1;
     const NEW_MODELS = [
-      "anetta", "chaud", "cossak", "famaous", "haruka",
-      "mari", "match", "saiko", "sanayama", "shiraizumi"
+      "shiraizumi"
     ];
     let activeAgents24h = [];
     const AGENT_COLORS = ["#3b82f6", "#ec4899", "#8b5cf6", "#14b8a6", "#f97316", "#eab308"];
@@ -565,8 +564,24 @@
       if (Date.now() >= kidHiddenUntil) {
         drawAnimatedSprite("kid", kidX, 17, 1);
       }
-      drawAnimatedSprite("man", manX, 17, manDir);
-      drawAnimatedSprite("women", womenX, 19, womenDir);
+      drawAnimatedSprite("man", manX, 17, 1);
+      drawAnimatedSprite("women", womenX, 19, 1);
+
+      // anetta berjalan kiri -> kanan di baris 15
+      if (sprites["anetta"]) {
+        const sp = sprites["anetta"];
+        const cols15 = Math.ceil((canvas.width || window.innerWidth) / STEP);
+        const gx = ((tick * 0.25) % (cols15 + 2)) - 1;
+        const keys = Object.keys(sp.frames);
+        let animKeys = keys.filter(k => k.includes("walk_down")).sort();
+        if (animKeys.length === 0) animKeys = [keys[0]];
+        const f = sp.frames[animKeys[tick % animKeys.length]]?.frame;
+        if (f) {
+          const targetH = Math.round(STEP * 2.2);
+          const targetW = Math.round(targetH * (f.w / f.h));
+          ctx.drawImage(sp.sheet, f.x, f.y, f.w, f.h, gx * STEP + Math.round((STEP - targetW) / 2), 16 * STEP - targetH, targetW, targetH);
+        }
+      }
 
       // Ruler & highlight koordinat (opsional)
       if (gridToggle.checked) {
@@ -574,20 +589,144 @@
         drawChessGrid(cols, rows);
       }
 
-      // Model baru di baris 28 (B28..) jalan kiri-kanan saja tanpa berputar
+      // chaud berjalan kiri -> kanan di baris 18
+      if (sprites["chaud"]) {
+        const sp = sprites["chaud"];
+        const cols18 = Math.ceil((canvas.width || window.innerWidth) / STEP);
+        const gx = ((tick * 0.25 + 6) % (cols18 + 2)) - 1;
+        const keys = Object.keys(sp.frames);
+        let animKeys = keys.filter(k => k.includes("walk_down_right")).sort();
+        if (animKeys.length === 0) animKeys = [keys[0]];
+        const f = sp.frames[animKeys[tick % animKeys.length]]?.frame;
+        if (f) {
+          const targetH = Math.round(STEP * 2.2);
+          const targetW = Math.round(targetH * (f.w / f.h));
+          ctx.drawImage(sp.sheet, f.x, f.y, f.w, f.h, gx * STEP + Math.round((STEP - targetW) / 2), 17 * STEP - targetH, targetW, targetH);
+        }
+      }
+
+      // cossak berjalan kiri -> kanan di baris 18
+      if (sprites["cossak"]) {
+        const sp = sprites["cossak"];
+        const cols18 = Math.ceil((canvas.width || window.innerWidth) / STEP);
+        const gx = ((tick * 0.25 + 12) % (cols18 + 2)) - 1;
+        const keys = Object.keys(sp.frames);
+        let animKeys = keys.filter(k => k.includes("walk_down")).sort();
+        if (animKeys.length === 0) animKeys = [keys[0]];
+        const f = sp.frames[animKeys[tick % animKeys.length]]?.frame;
+        if (f) {
+          const targetH = Math.round(STEP * 2.2);
+          const targetW = Math.round(targetH * (f.w / f.h));
+          ctx.drawImage(sp.sheet, f.x, f.y, f.w, f.h, gx * STEP + Math.round((STEP - targetW) / 2), 18 * STEP - targetH, targetW, targetH);
+        }
+      }
+
+      // famaous berjalan kiri -> kanan di baris 20
+      if (sprites["famaous"]) {
+        const sp = sprites["famaous"];
+        const cols20 = Math.ceil((canvas.width || window.innerWidth) / STEP);
+        const gx = ((tick * 0.25 + 18) % (cols20 + 2)) - 1;
+        const keys = Object.keys(sp.frames);
+        let animKeys = keys.filter(k => k.includes("idle_down_right")).sort();
+        if (animKeys.length === 0) animKeys = [keys[0]];
+        const f = sp.frames[animKeys[tick % animKeys.length]]?.frame;
+        if (f) {
+          const targetH = Math.round(STEP * 2.2);
+          const targetW = Math.round(targetH * (f.w / f.h));
+          ctx.drawImage(sp.sheet, f.x, f.y, f.w, f.h, gx * STEP + Math.round((STEP - targetW) / 2), 20 * STEP - targetH, targetW, targetH);
+        }
+      }
+
+      // haruka berjalan kiri -> kanan di baris 21
+      if (sprites["haruka"]) {
+        const sp = sprites["haruka"];
+        const cols21 = Math.ceil((canvas.width || window.innerWidth) / STEP);
+        const gx = ((tick * 0.25 + 24) % (cols21 + 2)) - 1;
+        const keys = Object.keys(sp.frames);
+        let animKeys = keys.filter(k => k.includes("walk_down_right")).sort();
+        if (animKeys.length === 0) animKeys = [keys[0]];
+        const f = sp.frames[animKeys[tick % animKeys.length]]?.frame;
+        if (f) {
+          const targetH = Math.round(STEP * 2.2);
+          const targetW = Math.round(targetH * (f.w / f.h));
+          ctx.drawImage(sp.sheet, f.x, f.y, f.w, f.h, gx * STEP + Math.round((STEP - targetW) / 2), 21 * STEP - targetH, targetW, targetH);
+        }
+      }
+
+      // mari berjalan kiri -> kanan di baris 23
+      if (sprites["mari"]) {
+        const sp = sprites["mari"];
+        const cols23 = Math.ceil((canvas.width || window.innerWidth) / STEP);
+        const gx = ((tick * 0.25 + 30) % (cols23 + 2)) - 1;
+        const keys = Object.keys(sp.frames);
+        let animKeys = keys.filter(k => k.includes("walk_down_right")).sort();
+        if (animKeys.length === 0) animKeys = [keys[0]];
+        const f = sp.frames[animKeys[tick % animKeys.length]]?.frame;
+        if (f) {
+          const targetH = Math.round(STEP * 2.2);
+          const targetW = Math.round(targetH * (f.w / f.h));
+          ctx.drawImage(sp.sheet, f.x, f.y, f.w, f.h, gx * STEP + Math.round((STEP - targetW) / 2), 23 * STEP - targetH, targetW, targetH);
+        }
+      }
+
+      // match berjalan kiri -> kanan di baris 24
+      if (sprites["match"]) {
+        const sp = sprites["match"];
+        const cols24 = Math.ceil((canvas.width || window.innerWidth) / STEP);
+        const gx = ((tick * 0.25 + 36) % (cols24 + 2)) - 1;
+        const keys = Object.keys(sp.frames);
+        let animKeys = keys.filter(k => k.includes("walk_down")).sort();
+        if (animKeys.length === 0) animKeys = [keys[0]];
+        const f = sp.frames[animKeys[tick % animKeys.length]]?.frame;
+        if (f) {
+          const targetH = Math.round(STEP * 2.2);
+          const targetW = Math.round(targetH * (f.w / f.h));
+          ctx.drawImage(sp.sheet, f.x, f.y, f.w, f.h, gx * STEP + Math.round((STEP - targetW) / 2), 24 * STEP - targetH, targetW, targetH);
+        }
+      }
+
+      // saiko berjalan kiri -> kanan di baris 26
+      if (sprites["saiko"]) {
+        const sp = sprites["saiko"];
+        const cols26 = Math.ceil((canvas.width || window.innerWidth) / STEP);
+        const gx = ((tick * 0.25 + 42) % (cols26 + 2)) - 1;
+        const keys = Object.keys(sp.frames);
+        let animKeys = keys.filter(k => k.includes("walk_down")).sort();
+        if (animKeys.length === 0) animKeys = [keys[0]];
+        const f = sp.frames[animKeys[tick % animKeys.length]]?.frame;
+        if (f) {
+          const targetH = Math.round(STEP * 2.2);
+          const targetW = Math.round(targetH * (f.w / f.h));
+          ctx.drawImage(sp.sheet, f.x, f.y, f.w, f.h, gx * STEP + Math.round((STEP - targetW) / 2), 26 * STEP - targetH, targetW, targetH);
+        }
+      }
+
+      // sanayama berjalan kiri -> kanan di baris 27
+      if (sprites["sanayama"]) {
+        const sp = sprites["sanayama"];
+        const cols27 = Math.ceil((canvas.width || window.innerWidth) / STEP);
+        const gx = ((tick * 0.25 + 48) % (cols27 + 2)) - 1;
+        const keys = Object.keys(sp.frames);
+        let animKeys = keys.filter(k => k.includes("walk_down")).sort();
+        if (animKeys.length === 0) animKeys = [keys[0]];
+        const f = sp.frames[animKeys[tick % animKeys.length]]?.frame;
+        if (f) {
+          const targetH = Math.round(STEP * 2.2);
+          const targetW = Math.round(targetH * (f.w / f.h));
+          ctx.drawImage(sp.sheet, f.x, f.y, f.w, f.h, gx * STEP + Math.round((STEP - targetW) / 2), 27 * STEP - targetH, targetW, targetH);
+        }
+      }
+
+      // Model baru di baris 28 (B28..) jalan dari kiri ke kanan
+      const colsNow = Math.ceil((canvas.width || window.innerWidth) / STEP);
       NEW_MODELS.forEach((mName, idx) => {
         const sp = sprites[mName];
         if (!sp) return;
-        const baseGx = 1 + idx * 3;
-        const phase = (tick + idx * 5) % 16;
-        const dir = phase < 8 ? 1 : -1;
-        const offset = dir > 0 ? phase * 0.15 : (16 - phase) * 0.15;
-        const gx = baseGx + offset;
+        const gx = ((tick * 0.25 + idx * 4) % (colsNow + 2)) - 1;
         const keys = Object.keys(sp.frames);
-        const dirTag = dir > 0 ? "right" : "left";
-        let animKeys = keys.filter(k => k.includes(`walk_down_${dirTag}`)).sort();
-        if (animKeys.length === 0) animKeys = keys.filter(k => k.includes(`walk_${dirTag}`)).sort();
-        if (animKeys.length === 0) animKeys = keys.filter(k => k.includes(`idle_down_${dirTag}`)).sort();
+        let animKeys = keys.filter(k => k.includes("walk_down_right")).sort();
+        if (animKeys.length === 0) animKeys = keys.filter(k => k.includes("walk_right")).sort();
+        if (animKeys.length === 0) animKeys = keys.filter(k => k.includes("idle_down_right")).sort();
         if (animKeys.length === 0) animKeys = [keys[0]];
         const frameKey = animKeys[tick % animKeys.length];
         const f = sp.frames[frameKey]?.frame;
@@ -690,6 +829,15 @@
       loadSpriteSheet("man");
       loadSpriteSheet("women");
       loadSpriteSheet("navi");
+      loadSpriteSheet("anetta");
+      loadSpriteSheet("chaud");
+      loadSpriteSheet("cossak");
+      loadSpriteSheet("famaous");
+      loadSpriteSheet("haruka");
+      loadSpriteSheet("mari");
+      loadSpriteSheet("match");
+      loadSpriteSheet("saiko");
+      loadSpriteSheet("sanayama");
       NEW_MODELS.forEach(loadSpriteSheet);
     }
 
@@ -747,12 +895,10 @@
           kidX = 0;
         }
       }
-      manX += manDir * 0.25;
-      if (manX >= 46) { manX = 46; manDir = -1; }
-      if (manX <= 2) { manX = 2; manDir = 1; }
-      womenX += womenDir * 0.25;
-      if (womenX >= 46) { womenX = 46; womenDir = -1; }
-      if (womenX <= 2) { womenX = 2; womenDir = 1; }
+      manX += 0.25;
+      if (manX > cols) manX = 0;
+      womenX += 0.25;
+      if (womenX > cols) womenX = 0;
       naviX += naviDir * 0.25;
       if (naviX >= 46) { naviX = 46; naviDir = -1; }
       if (naviX <= 2) { naviX = 2; naviDir = 1; }
