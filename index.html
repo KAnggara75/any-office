@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Office — Antigravity Monitor</title>
+  <style>
+    :root {
+      --bg: #111010;
+      --surface: #181616;
+      --surface-2: #201d1d;
+      --border: #2c2828;
+      --text: #f3efe9;
+      --muted: #8c857e;
+      --working: #eab308;
+      --running: #22c55e;
+      --idle: #78716c;
+      --cancelling: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 14px 18px;
+      line-height: 1.4;
+    }
+    .app { max-width: 1400px; margin: 0 auto; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    h1 { font-size: 1.25rem; font-weight: 700; }
+    .status-pills { display: flex; gap: 14px; font-size: 0.84rem; color: var(--muted); }
+    .status-pill { display: flex; align-items: center; gap: 6px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .controls { display: flex; gap: 8px; align-items: center; }
+    select, button, input {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+    }
+    button { cursor: pointer; font-weight: 500; }
+    button:hover { border-color: #524b4b; }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      gap: 12px;
+      align-items: stretch;
+    }
+    @media (max-width: 960px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+
+    .roster {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      max-height: 640px;
+      overflow: hidden;
+    }
+    .roster-search { padding: 10px; border-bottom: 1px solid var(--border); }
+    .roster-search input { width: 100%; }
+    .roster-list { overflow-y: auto; padding: 6px; flex: 1; }
+    .roster-group {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+      padding: 8px 8px 4px;
+      text-transform: uppercase;
+    }
+    .roster-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+    .roster-item:hover { background: var(--surface-2); }
+    .roster-item.active { background: var(--surface-2); border-color: #57534e; }
+    .avatar-dot {
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #111;
+      flex-shrink: 0;
+    }
+    .roster-info { min-width: 0; flex: 1; }
+    .roster-name {
+      font-size: 0.84rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .roster-sub {
+      font-size: 0.72rem;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .office-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      cursor: pointer;
+      border-radius: 6px;
+    }
+    .inspector-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 8px 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.82rem;
+    }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.75rem; color: var(--muted); }
+    .error-banner {
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid #ef4444;
+      color: #fca5a5;
+      padding: 8px 12px;
+      border-radius: 6px;
+      margin-bottom: 10px;
+      display: none;
+      font-size: 0.82rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="topbar-left">
+        <h1>Office</h1>
+        <div class="status-pills">
+          <span class="status-pill"><span class="dot" style="background: var(--working)"></span> <strong id="runningCount">0</strong> working</span>
+          <span class="status-pill"><span class="dot" style="background: var(--idle)"></span> <strong id="idleCount">0</strong> idle</span>
+          <span class="status-pill"><span class="dot" style="background: var(--cancelling)"></span> <strong id="cancelCount">0</strong> stopping</span>
+          <span class="status-pill">Total: <strong id="totalCount">0</strong></span>
+        </div>
+      </div>
+      <div class="controls">
+        <span class="mono" id="lastSync">-</span>
+        <select id="interval">
+          <option value="2000" selected>Auto: 2s</option>
+          <option value="5000">Auto: 5s</option>
+          <option value="10000">Auto: 10s</option>
+          <option value="0">Manual</option>
+        </select>
+        <button id="refreshBtn">Refresh</button>
+      </div>
+    </div>
+
+    <div id="errorBanner" class="error-banner"></div>
+
+    <div class="workspace">
+      <aside class="roster">
+        <div class="roster-search">
+          <input type="text" id="search" placeholder="Search roster..." />
+        </div>
+        <div class="roster-list" id="rosterList"></div>
+      </aside>
+
+      <main class="office-wrap">
+        <!-- 36x23 tiles * 16px * 2 = 1152x736 -->
+        <canvas id="officeCanvas" width="1152" height="736"></canvas>
+        <div class="inspector-bar" id="inspectorBar">
+          <span style="color: var(--muted)">Klik agent di roster atau di denah kantor untuk melihat detail.</span>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("officeCanvas");
+    const ctx = canvas.getContext("2d");
+    ctx.imageSmoothingEnabled = false;
+
+    const TILE = 16;
+    const SCALE = 2;
+    const STEP = TILE * SCALE; // 32px
+    const COLS = 36;
+    const ROWS = 23;
+
+    let atlas = null;
+    let atlasImg = new Image();
+    let atlasReady = false;
+
+    let conversations = [];
+    let selectedId = null;
+    let tick = 0;
+    let timer = null;
+    let deskHitboxes = [];
+
+    const CHAIR_TYPES = ["chair_up_sage", "chair_up_pink", "chair_up_blue", "chair_up_mustard"];
+    const AVATAR_COLORS = ["#60a5fa", "#f472b6", "#a78bfa", "#2dd4bf", "#fb923c", "#facc15"];
+
+    // Desk slots matching the office.png floorplan:
+    // 1) Chief office (top-left), 2) Pink room (top-mid), 3) Engineering floor (bottom-left), 4) Blue & Mustard pods (bottom-right)
+    const DESK_SLOTS = [
+      { gx: 2,  gy: 4,  exec: true  }, // Chief office
+      { gx: 15, gy: 4,  exec: false }, // Pink room left
+      { gx: 19, gy: 4,  exec: false }, // Pink room mid
+      { gx: 23, gy: 4,  exec: false }, // Pink room right
+      { gx: 2,  gy: 14, exec: false }, // Eng floor row 1
+      { gx: 6,  gy: 14, exec: false },
+      { gx: 10, gy: 14, exec: false },
+      { gx: 14, gy: 14, exec: false },
+      { gx: 4,  gy: 18, exec: false }, // Eng floor row 2
+      { gx: 8,  gy: 18, exec: false },
+      { gx: 12, gy: 18, exec: false },
+      { gx: 25, gy: 14, exec: false }, // Blue pod
+      { gx: 31, gy: 14, exec: false }, // Mustard pod
+    ];
+
+    function hashCode(str) {
+      let h = 0;
+      for (let i = 0; i < str.length; i++) {
+        h = ((h << 5) - h) + str.charCodeAt(i);
+        h |= 0;
+      }
+      return Math.abs(h);
+    }
+
+    function drawTileId(tileId, gx, gy) {
+      if (!atlasReady || tileId == null) return;
+      const cols = atlas.columns;
+      const sx = (tileId % cols) * TILE;
+      const sy = Math.floor(tileId / cols) * TILE;
+      ctx.drawImage(atlasImg, sx, sy, TILE, TILE, gx * STEP, gy * STEP, STEP, STEP);
+    }
+
+    function drawObject(name, gx, gy) {
+      if (!atlasReady || !atlas.objects[name]) return;
+      const grid = atlas.objects[name];
+      for (let r = 0; r < grid.length; r++) {
+        for (let c = 0; c < grid[r].length; c++) {
+          drawTileId(grid[r][c], gx + c, gy + r);
+        }
+      }
+    }
+
+    function fillFloor(name, x0, y0, w, h) {
+      if (!atlasReady || !atlas.objects[name]) return;
+      const grid = atlas.objects[name];
+      const gh = grid.length;
+      const gw = grid[0].length;
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          drawTileId(grid[y % gh][x % gw], x0 + x, y0 + y);
+        }
+      }
+    }
+
+    function drawStaticOffice() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Top row floors
+      fillFloor("floor_wood", 1, 2, 5, 8);       // Chief office
+      fillFloor("floor_sage", 6, 2, 8, 8);       // Boardroom
+      fillFloor("floor_pink", 14, 2, 13, 8);     // Pink team room
+      fillFloor("floor_terrazzo", 27, 2, 8, 8);  // Coffee & Lounge
+
+      // Central hallway
+      fillFloor("floor_stone", 1, 10, 34, 3);
+
+      // Bottom row floors
+      fillFloor("floor_wood", 1, 13, 19, 9);     // Main engineering floor
+      fillFloor("floor_stone", 20, 13, 4, 9);    // Reception / Lobby
+      fillFloor("floor_blue", 24, 13, 5, 9);     // Blue pod
+      fillFloor("floor_mustard", 29, 13, 6, 9);  // Mustard pod
+
+      // Outer top wall
+      for (let x = 1; x < COLS - 1; x++) {
+        drawObject(x % 6 === 3 ? "window" : "wall", x, 0);
+      }
+      drawObject("corner_l", 0, 0);
+      drawObject("corner_r", COLS - 1, 0);
+
+      // Outer side walls
+      for (let y = 3; y < ROWS; y += 4) {
+        drawObject("vwall", 0, y);
+        drawObject("vwall", COLS - 1, y);
+      }
+
+      // Vertical partitions (top row)
+      for (let y = 3; y < 10; y += 4) {
+        drawObject("vwall", 6, y);
+        drawObject("vwall", 14, y);
+        drawObject("vwall", 27, y);
+      }
+
+      // Horizontal wall separating top row & hallway (wall_b is 3 tiles tall: y=9..11)
+      for (let x = 1; x < COLS - 1; x++) {
+        if ((x >= 3 && x <= 4) || (x >= 9 && x <= 10) || (x >= 18 && x <= 19) || (x >= 29 && x <= 30)) continue;
+        drawObject("wall_b", x, 9);
+      }
+      drawObject("door_glass", 3, 9);
+      drawObject("door_glass", 9, 9);
+      drawObject("door_glass", 18, 9);
+      drawObject("door_glass", 29, 9);
+
+      // Vertical partitions (bottom row)
+      for (let y = 13; y < ROWS; y += 4) {
+        drawObject("vwall", 20, y);
+        drawObject("vwall", 24, y);
+        drawObject("vwall", 29, y);
+      }
+
+      // Decor: Chief Office
+      drawObject("calendar", 2, 1);
+      drawObject("coatrack", 1, 3);
+      drawObject("fig", 5, 7);
+
+      // Decor: Boardroom
+      drawObject("screen_bars", 8, 1);
+      drawObject("meeting_table", 7, 5);
+      drawObject("meeting_chair_0", 8, 4);
+      drawObject("meeting_chair_0", 10, 4);
+      drawObject("meeting_chair_1", 8, 7);
+      drawObject("meeting_chair_1", 10, 7);
+      drawObject("cooler", 13, 3);
+
+      // Decor: Pink Room
+      drawObject("plaque", 16, 1);
+      drawObject("notice", 21, 1);
+      drawObject("bookshelf", 15, 7);
+      drawObject("monstera", 25, 8);
+
+      // Decor: Coffee & Lounge
+      drawObject("counter_coffee", 28, 2);
+      drawObject("counter_mugs", 29, 2);
+      drawObject("counter_fruit", 30, 2);
+      drawObject("fridge", 31, 2);
+      drawObject("sofa", 28, 5);
+      drawObject("cafe_table", 28, 7);
+      drawObject("foosball", 32, 6);
+
+      // Decor: Engineering Floor & Lobby & Pods
+      drawObject("bookshelf", 1, 19);
+      drawObject("printer", 18, 19);
+      drawObject("reception", 20, 15);
+      drawObject("bookshelf", 25, 19);
+      drawObject("sofa", 26, 18);
+      drawObject("bookshelf", 30, 19);
+      drawObject("sofa", 31, 18);
+    }
+
+    function drawAgentAtDesk(c, slot) {
+      const { gx, gy, exec } = slot;
+      const title = c.annotations?.title || c.state?.summary || "untitled";
+      const runState = c.state?.runState || "RUN_STATE_IDLE";
+      const isRunning = runState === "RUN_STATE_RUNNING";
+      const isCancelling = runState === "RUN_STATE_CANCELLING";
+      const isSelected = c.id === selectedId;
+
+      const h = hashCode(c.id || title);
+      const chair = exec ? "exec_chair" : CHAIR_TYPES[h % CHAIR_TYPES.length];
+      const avatarColor = AVATAR_COLORS[h % AVATAR_COLORS.length];
+
+      const deskName = exec ? (isRunning ? "exec_on" : "exec_off") : (isRunning ? "desk_on" : "desk_off");
+      drawObject(deskName, gx, gy);
+      drawObject(chair, gx + 1, gy + 2);
+
+      if (isSelected) {
+        ctx.strokeStyle = "#fbbf24";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(gx * STEP - 4, gy * STEP - 4, (exec ? 4 : 3) * STEP + 8, 3 * STEP + 8);
+        ctx.lineWidth = 1;
+      }
+
+      const bob = isRunning ? (tick % 2 === 0 ? 0 : -2) : 0;
+      const ax = (gx + 1) * STEP + 6;
+      const ay = (gy + 2) * STEP - 4 + bob;
+
+      ctx.fillStyle = avatarColor;
+      ctx.fillRect(ax + 2, ay + 10, 16, 12);
+      ctx.fillStyle = "#fcd34d";
+      ctx.fillRect(ax + 4, ay, 12, 10);
+      ctx.fillStyle = "#1c1917";
+      ctx.fillRect(ax + 6, ay + 4, 2, 2);
+      ctx.fillRect(ax + 12, ay + 4, 2, 2);
+
+      // Speech/status bubble above desk
+      if (isRunning) {
+        ctx.fillStyle = "#fef9c3";
+        ctx.fillRect(gx * STEP + 2, gy * STEP - 14, 72, 13);
+        ctx.strokeStyle = "#ca8a04";
+        ctx.strokeRect(gx * STEP + 2, gy * STEP - 14, 72, 13);
+        ctx.fillStyle = "#1c1917";
+        ctx.font = "bold 9px monospace";
+        ctx.fillText(tick % 2 === 0 ? "Working." : "Working..", gx * STEP + 6, gy * STEP - 5);
+      } else if (isCancelling) {
+        ctx.fillStyle = "#fee2e2";
+        ctx.fillRect(gx * STEP + 2, gy * STEP - 14, 54, 13);
+        ctx.fillStyle = "#991b1b";
+        ctx.font = "bold 9px monospace";
+        ctx.fillText("Stopping", gx * STEP + 6, gy * STEP - 5);
+      }
+
+      // Nameplate
+      const shortName = title.length > 12 ? title.slice(0, 11) + "…" : title;
+      ctx.fillStyle = "rgba(17, 16, 16, 0.85)";
+      ctx.fillRect(gx * STEP + 2, (gy + 3) * STEP + 1, 3 * STEP - 4, 13);
+      ctx.fillStyle = isSelected ? "#fbbf24" : "#f3efe9";
+      ctx.font = "bold 10px sans-serif";
+      ctx.fillText(shortName, gx * STEP + 6, (gy + 3) * STEP + 11);
+
+      deskHitboxes.push({
+        x: gx * STEP - 4,
+        y: gy * STEP - 4,
+        w: (exec ? 4 : 3) * STEP + 8,
+        h: 3 * STEP + 18,
+        conv: c
+      });
+    }
+
+    function renderRoster(filtered) {
+      const list = document.getElementById("rosterList");
+      if (filtered.length === 0) {
+        list.innerHTML = `<div style="padding:12px; color:var(--muted); font-size:0.82rem">Tidak ada agent.</div>`;
+        return;
+      }
+
+      let html = `<div class="roster-group">AGENTS (${filtered.length})</div>`;
+      html += filtered.map(c => {
+        const title = c.annotations?.title || c.state?.summary || "(tanpa judul)";
+        const runState = c.state?.runState || "RUN_STATE_IDLE";
+        const isRunning = runState === "RUN_STATE_RUNNING";
+        const isCancelling = runState === "RUN_STATE_CANCELLING";
+        const dotColor = isRunning ? "var(--working)" : isCancelling ? "var(--cancelling)" : "var(--idle)";
+        const statusText = isRunning ? "working" : isCancelling ? "stopping" : "idle";
+        const avatarColor = AVATAR_COLORS[hashCode(c.id || title) % AVATAR_COLORS.length];
+        const initials = title.slice(0, 2).toUpperCase();
+        const activeClass = c.id === selectedId ? "active" : "";
+
+        return `
+          <div class="roster-item ${activeClass}" data-id="${escapeHtml(c.id)}">
+            <div class="avatar-dot" style="background:${avatarColor}">${escapeHtml(initials)}</div>
+            <div class="roster-info">
+              <div class="roster-name">${escapeHtml(title)}</div>
+              <div class="roster-sub">
+                <span class="dot" style="background:${dotColor}; width:6px; height:6px"></span>
+                <span>${statusText}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      list.innerHTML = html;
+      list.querySelectorAll(".roster-item").forEach(el => {
+        el.addEventListener("click", () => {
+          selectedId = el.dataset.id;
+          const found = conversations.find(x => x.id === selectedId);
+          if (found) renderInspector(found);
+          renderAll();
+        });
+      });
+    }
+
+    function renderInspector(c) {
+      const title = c.annotations?.title || c.state?.summary || "(tanpa judul)";
+      const runState = c.state?.runState || "RUN_STATE_IDLE";
+      const updated = c.state?.updateTime ? new Date(c.state.updateTime).toLocaleString("id-ID") : "-";
+      document.getElementById("inspectorBar").innerHTML = `
+        <div><strong>${escapeHtml(title)}</strong> &nbsp;•&nbsp; <span>${escapeHtml(runState)}</span></div>
+        <div class="mono">Updated: ${escapeHtml(updated)} &nbsp;|&nbsp; ID: ${escapeHtml(c.id || "")}</div>
+      `;
+    }
+
+    function renderAll() {
+      const q = document.getElementById("search").value.trim().toLowerCase();
+      const filtered = conversations.filter(c => {
+        const title = (c.annotations?.title || c.state?.summary || "").toLowerCase();
+        return title.includes(q) || (c.id || "").toLowerCase().includes(q);
+      });
+
+      document.getElementById("totalCount").textContent = filtered.length;
+      document.getElementById("runningCount").textContent = filtered.filter(c => c.state?.runState === "RUN_STATE_RUNNING").length;
+      document.getElementById("idleCount").textContent = filtered.filter(c => c.state?.runState === "RUN_STATE_IDLE").length;
+      document.getElementById("cancelCount").textContent = filtered.filter(c => c.state?.runState === "RUN_STATE_CANCELLING").length;
+
+      renderRoster(filtered);
+
+      if (atlasReady) {
+        drawStaticOffice();
+        deskHitboxes = [];
+        filtered.slice(0, DESK_SLOTS.length).forEach((c, idx) => {
+          drawAgentAtDesk(c, DESK_SLOTS[idx]);
+        });
+      }
+
+      if (selectedId) {
+        const found = conversations.find(c => c.id === selectedId);
+        if (found) renderInspector(found);
+      }
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    canvas.addEventListener("click", (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const mx = (e.clientX - rect.left) * (canvas.width / rect.width);
+      const my = (e.clientY - rect.top) * (canvas.height / rect.height);
+      const hit = deskHitboxes.find(b => mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h);
+      if (hit) {
+        selectedId = hit.conv.id;
+        renderInspector(hit.conv);
+        renderAll();
+      }
+    });
+
+    async function fetchConversations() {
+      const banner = document.getElementById("errorBanner");
+      try {
+        const res = await fetch("/api/conversations", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ pageSize: 100, includeArchived: false })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        banner.style.display = "none";
+        conversations = data.conversations || [];
+        document.getElementById("lastSync").textContent = new Date().toLocaleTimeString("id-ID");
+        renderAll();
+      } catch (err) {
+        banner.textContent = `Gagal mengambil data: ${err.message}`;
+        banner.style.display = "block";
+      }
+    }
+
+    function resetTimer() {
+      if (timer) clearInterval(timer);
+      const ms = Number(document.getElementById("interval").value);
+      if (ms > 0) timer = setInterval(fetchConversations, ms);
+    }
+
+    async function init() {
+      const res = await fetch("/assets/atlas.json");
+      atlas = await res.json();
+      atlasImg.onload = () => {
+        atlasReady = true;
+        renderAll();
+      };
+      atlasImg.src = "/assets/atlas.png";
+
+      fetchConversations();
+      resetTimer();
+      setInterval(() => {
+        tick++;
+        if (atlasReady) {
+          drawStaticOffice();
+          deskHitboxes = [];
+          const q = document.getElementById("search").value.trim().toLowerCase();
+          const filtered = conversations.filter(c => {
+            const title = (c.annotations?.title || c.state?.summary || "").toLowerCase();
+            return title.includes(q) || (c.id || "").toLowerCase().includes(q);
+          });
+          filtered.slice(0, DESK_SLOTS.length).forEach((c, idx) => {
+            drawAgentAtDesk(c, DESK_SLOTS[idx]);
+          });
+        }
+      }, 600);
+    }
+
+    document.getElementById("search").addEventListener("input", renderAll);
+    document.getElementById("interval").addEventListener("change", resetTimer);
+    document.getElementById("refreshBtn").addEventListener("click", fetchConversations);
+
+    init();
+  </script>
+</body>
+</html>
