@@ -38,7 +38,42 @@ func main() {
 			return
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		if data, err := os.ReadFile("index.html"); err == nil {
+			_, _ = w.Write(data)
+			return
+		}
 		_, _ = w.Write(indexHTML)
+	})
+
+	mux.HandleFunc("/api/reload", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		w.Header().Set("Cache-Control", "no-cache")
+		w.Header().Set("Connection", "keep-alive")
+		flusher, ok := w.(http.Flusher)
+		if !ok {
+			return
+		}
+
+		var lastMod time.Time
+		if info, err := os.Stat("index.html"); err == nil {
+			lastMod = info.ModTime()
+		}
+
+		ticker := time.NewTicker(500 * time.Millisecond)
+		defer ticker.Stop()
+
+		for {
+			select {
+			case <-r.Context().Done():
+				return
+			case <-ticker.C:
+				if info, err := os.Stat("index.html"); err == nil && info.ModTime().After(lastMod) {
+					lastMod = info.ModTime()
+					_, _ = fmt.Fprintf(w, "data: reload\n\n")
+					flusher.Flush()
+				}
+			}
+		}
 	})
 
 	mux.HandleFunc("/assets/atlas.png", func(w http.ResponseWriter, r *http.Request) {
