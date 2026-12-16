@@ -150,16 +150,19 @@
     }
 
     const WALL_TEMPLATE = {
-      top: { object: "wall", y: -2, xStart: 0, xEndOffset: 0, rotate: 0 },
-      bottom: { object: "wall", yOffset: -2, xStart: 0, xEndOffset: 0, rotate: 180 },
-      left: { object: "wall", x: -1, yStart: 0, yEndOffset: -3, rotate: -90 },
-      right: { object: "wall", xOffset: 0, yStart: 0, yEndOffset: -3, rotate: 90 },
+      top: { object: "wall", y: -2, xStart: 0, xEndOffset: 0, rotate: 180 },
+      bottom: { object: "wall", yOffset: -2, xStart: 0, xEndOffset: 0, rotate: 0 },
+      left: { object: "wall", x: -1, yStart: 0, yEndOffset: -3, rotate: 90 },
+      right: { object: "wall", xOffset: 0, yStart: 0, yEndOffset: -3, rotate: -90 },
     };
 
     function drawPerimeterWalls(cols, rows, tpl = WALL_TEMPLATE) {
+      const skipBottom = new Set([29, 30]); // AD & AE terbuka tanpa dinding
       for (let x = tpl.top.xStart; x < cols + tpl.top.xEndOffset; x++) {
-        drawObject(tpl.top.object, x, tpl.top.y);
-        drawObjectRotated(tpl.bottom.object, x, rows + tpl.bottom.yOffset, tpl.bottom.rotate);
+        drawObjectRotated(tpl.top.object, x, tpl.top.y, tpl.top.rotate);
+        if (!skipBottom.has(x)) {
+          drawObjectRotated(tpl.bottom.object, x, rows + tpl.bottom.yOffset, tpl.bottom.rotate);
+        }
       }
       for (let y = tpl.left.yStart; y < rows + tpl.left.yEndOffset; y++) {
         drawObjectRotated(tpl.left.object, tpl.left.x, y, tpl.left.rotate);
