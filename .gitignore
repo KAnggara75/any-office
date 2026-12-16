@@ -2,3 +2,6 @@
 antigravity-monitor
 office.png
 screenshoot.png
+tmp/
+build-errors.log
+.env

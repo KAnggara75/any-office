@@ -434,6 +434,17 @@
       ctx.restore();
     }
 
+    const CHAR_HEIGHT = Math.round(STEP * 2.5);
+
+    function drawSpriteByHeight(sheet, f, gx, gy, targetH = CHAR_HEIGHT) {
+      if (!f) return;
+      const targetW = Math.round(targetH * (f.w / f.h));
+      ctx.drawImage(
+        sheet, f.x, f.y, f.w, f.h,
+        gx * STEP + Math.round((STEP - targetW) / 2), (gy + 1) * STEP - targetH, targetW, targetH
+      );
+    }
+
     function drawAnimatedSprite(name, gx, gy, dir, label) {
       const sp = sprites[name];
       if (!sp) return;
@@ -446,9 +457,7 @@
       if (list.length === 0) list = keys;
       const frameName = list[tick % list.length];
       const f = sp.frames[frameName].frame;
-      const px = gx * STEP;
-      const py = (gy - 1) * STEP;
-      ctx.drawImage(sp.sheet, f.x, f.y, f.w, f.h, px, py, STEP, Math.round(STEP * (f.h / f.w)));
+      drawSpriteByHeight(sp.sheet, f, gx, gy);
       if (label) drawBubble(gx, gy, label);
     }
 
@@ -563,12 +572,12 @@
         if (sp) {
           const f = (sp.frames["man_idle_up_0"] || Object.values(sp.frames)[0]).frame;
           const bob = slowTick % 2 === 0 ? 0 : -2;
+          const targetW = Math.round(CHAR_HEIGHT * (f.w / f.h));
           ctx.drawImage(
             sp.sheet, f.x, f.y, f.w, f.h,
-            chairPos.x * STEP, (chairPos.y - 1) * STEP + bob, STEP, Math.round(STEP * (f.h / f.w))
+            chairPos.x * STEP + Math.round((STEP - targetW) / 2), (chairPos.y + 1) * STEP - CHAR_HEIGHT + bob, targetW, CHAR_HEIGHT
           );
         }
-        drawBubble(chairPos.x, chairPos.y, slowTick % 2 === 0 ? "Working." : "Working..");
       }
 
       // kid.png (baris 18), man.png (baris 18), women.png (baris 20), serena (baris 22)
@@ -587,7 +596,7 @@
         if (animKeys.length === 0) animKeys = [keys[0]];
         const f = sp.frames[animKeys[Math.floor(tick / 4) % animKeys.length]]?.frame;
         if (f && m8Pos) {
-          const targetH = Math.round(STEP * 2.2);
+          const targetH = CHAR_HEIGHT;
           const targetW = Math.round(targetH * (f.w / f.h));
           ctx.drawImage(sp.sheet, f.x, f.y, f.w, f.h, m8Pos.x * STEP + Math.round((STEP - targetW) / 2), (m8Pos.y + 1) * STEP - targetH, targetW, targetH);
         }
@@ -609,7 +618,7 @@
         if (animKeys.length === 0) animKeys = [keys[0]];
         const f = sp.frames[animKeys[tick % animKeys.length]]?.frame;
         if (f) {
-          const targetH = Math.round(STEP * 2.2);
+          const targetH = CHAR_HEIGHT;
           const targetW = Math.round(targetH * (f.w / f.h));
           ctx.drawImage(sp.sheet, f.x, f.y, f.w, f.h, gx * STEP + Math.round((STEP - targetW) / 2), 17 * STEP - targetH, targetW, targetH);
         }
@@ -625,7 +634,7 @@
         if (animKeys.length === 0) animKeys = [keys[0]];
         const f = sp.frames[animKeys[tick % animKeys.length]]?.frame;
         if (f) {
-          const targetH = Math.round(STEP * 2.2);
+          const targetH = CHAR_HEIGHT;
           const targetW = Math.round(targetH * (f.w / f.h));
           ctx.drawImage(sp.sheet, f.x, f.y, f.w, f.h, gx * STEP + Math.round((STEP - targetW) / 2), 18 * STEP - targetH, targetW, targetH);
         }
@@ -640,7 +649,7 @@
         if (animKeys.length === 0) animKeys = [keys[0]];
         const f = sp.frames[animKeys[Math.floor(tick / 4) % animKeys.length]]?.frame;
         if (f && h6Pos) {
-          const targetH = Math.round(STEP * 2.2);
+          const targetH = CHAR_HEIGHT;
           const targetW = Math.round(targetH * (f.w / f.h));
           ctx.drawImage(sp.sheet, f.x, f.y, f.w, f.h, h6Pos.x * STEP + Math.round((STEP - targetW) / 2), (h6Pos.y + 1) * STEP - targetH, targetW, targetH);
         }
@@ -656,7 +665,7 @@
         if (animKeys.length === 0) animKeys = [keys[0]];
         const f = sp.frames[animKeys[tick % animKeys.length]]?.frame;
         if (f) {
-          const targetH = Math.round(STEP * 2.2);
+          const targetH = CHAR_HEIGHT;
           const targetW = Math.round(targetH * (f.w / f.h));
           ctx.drawImage(sp.sheet, f.x, f.y, f.w, f.h, gx * STEP + Math.round((STEP - targetW) / 2), 21 * STEP - targetH, targetW, targetH);
         }
@@ -672,7 +681,7 @@
         if (animKeys.length === 0) animKeys = [keys[0]];
         const f = sp.frames[animKeys[tick % animKeys.length]]?.frame;
         if (f) {
-          const targetH = Math.round(STEP * 2.2);
+          const targetH = CHAR_HEIGHT;
           const targetW = Math.round(targetH * (f.w / f.h));
           ctx.drawImage(sp.sheet, f.x, f.y, f.w, f.h, gx * STEP + Math.round((STEP - targetW) / 2), 23 * STEP - targetH, targetW, targetH);
         }
@@ -688,7 +697,7 @@
         if (animKeys.length === 0) animKeys = [keys[0]];
         const f = sp.frames[animKeys[tick % animKeys.length]]?.frame;
         if (f) {
-          const targetH = Math.round(STEP * 2.2);
+          const targetH = CHAR_HEIGHT;
           const targetW = Math.round(targetH * (f.w / f.h));
           ctx.drawImage(sp.sheet, f.x, f.y, f.w, f.h, gx * STEP + Math.round((STEP - targetW) / 2), 24 * STEP - targetH, targetW, targetH);
         }
@@ -704,7 +713,7 @@
         if (animKeys.length === 0) animKeys = [keys[0]];
         const f = sp.frames[animKeys[tick % animKeys.length]]?.frame;
         if (f) {
-          const targetH = Math.round(STEP * 2.2);
+          const targetH = CHAR_HEIGHT;
           const targetW = Math.round(targetH * (f.w / f.h));
           ctx.drawImage(sp.sheet, f.x, f.y, f.w, f.h, gx * STEP + Math.round((STEP - targetW) / 2), 26 * STEP - targetH, targetW, targetH);
         }
@@ -720,7 +729,7 @@
         if (animKeys.length === 0) animKeys = [keys[0]];
         const f = sp.frames[animKeys[tick % animKeys.length]]?.frame;
         if (f) {
-          const targetH = Math.round(STEP * 2.2);
+          const targetH = CHAR_HEIGHT;
           const targetW = Math.round(targetH * (f.w / f.h));
           ctx.drawImage(sp.sheet, f.x, f.y, f.w, f.h, gx * STEP + Math.round((STEP - targetW) / 2), 27 * STEP - targetH, targetW, targetH);
         }
@@ -740,7 +749,7 @@
         const frameKey = animKeys[tick % animKeys.length];
         const f = sp.frames[frameKey]?.frame;
         if (!f) return;
-        const targetH = Math.round(STEP * 2.2);
+        const targetH = CHAR_HEIGHT;
         const targetW = Math.round(targetH * (f.w / f.h));
         ctx.drawImage(
           sp.sheet, f.x, f.y, f.w, f.h,
@@ -780,12 +789,7 @@
             if (frontKeys.length > 0) frameName = frontKeys[tick % frontKeys.length];
           }
           const f = (navi.frames[frameName] || Object.values(navi.frames)[0]).frame;
-          const nw = Math.round(STEP * 1.5);
-          const nh = Math.round(nw * (f.h / f.w));
-          ctx.drawImage(
-            navi.sheet, f.x, f.y, f.w, f.h,
-            gx * STEP - Math.round((nw - STEP) / 2), (gy + 1) * STEP - nh, nw, nh
-          );
+          drawSpriteByHeight(navi.sheet, f, gx, gy);
         } else {
           drawCharacter(gx, gy, color);
         }
