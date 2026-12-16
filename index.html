@@ -161,6 +161,10 @@
     let manX = 46, manDir = -1;
     let womenX = 12, womenDir = 1;
     let naviX = 32, naviDir = -1;
+    const NEW_MODELS = [
+      "anetta", "chaud", "cossak", "famaous", "haruka",
+      "mari", "match", "saiko", "sanayama", "shiraizumi"
+    ];
     let activeAgents24h = [];
     const AGENT_COLORS = ["#3b82f6", "#ec4899", "#8b5cf6", "#14b8a6", "#f97316", "#eab308"];
 
@@ -539,6 +543,40 @@
         drawChessGrid(cols, rows);
       }
 
+      // Model baru di baris 28 (B28..) jalan kiri-kanan saja tanpa berputar
+      NEW_MODELS.forEach((mName, idx) => {
+        const sp = sprites[mName];
+        if (!sp) return;
+        const baseGx = 1 + idx * 3;
+        const phase = (tick + idx * 5) % 16;
+        const dir = phase < 8 ? 1 : -1;
+        const offset = dir > 0 ? phase * 0.15 : (16 - phase) * 0.15;
+        const gx = baseGx + offset;
+        const keys = Object.keys(sp.frames);
+        const dirTag = dir > 0 ? "right" : "left";
+        let animKeys = keys.filter(k => k.includes(`walk_down_${dirTag}`)).sort();
+        if (animKeys.length === 0) animKeys = keys.filter(k => k.includes(`walk_${dirTag}`)).sort();
+        if (animKeys.length === 0) animKeys = keys.filter(k => k.includes(`idle_down_${dirTag}`)).sort();
+        if (animKeys.length === 0) animKeys = [keys[0]];
+        const frameKey = animKeys[tick % animKeys.length];
+        const f = sp.frames[frameKey]?.frame;
+        if (!f) return;
+        const targetH = Math.round(STEP * 2.2);
+        const targetW = Math.round(targetH * (f.w / f.h));
+        ctx.drawImage(
+          sp.sheet, f.x, f.y, f.w, f.h,
+          gx * STEP + Math.round((STEP - targetW) / 2), 28 * STEP - targetH, targetW, targetH
+        );
+        ctx.save();
+        ctx.font = "bold 9px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = "rgba(17,16,16,0.8)";
+        ctx.fillRect(gx * STEP - 4, 28 * STEP + 2, STEP + 8, 12);
+        ctx.fillStyle = "#f3efe9";
+        ctx.fillText(mName, gx * STEP + STEP / 2, 28 * STEP + 11);
+        ctx.restore();
+      });
+
       // Agent aktif 24 jam terakhir berurutan di baris B25:AU25 menggunakan navi.json
       const startPos = parseCellRef("B25");
       if (startPos) {
@@ -622,6 +660,7 @@
       loadSpriteSheet("man");
       loadSpriteSheet("women");
       loadSpriteSheet("navi");
+      NEW_MODELS.forEach(loadSpriteSheet);
     }
 
     async function fetchActiveAgents() {
