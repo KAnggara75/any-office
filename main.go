@@ -45,6 +45,15 @@ func main() {
 		_, _ = w.Write(indexHTML)
 	})
 
+	mux.HandleFunc("/library", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		if data, err := os.ReadFile("library.html"); err == nil {
+			_, _ = w.Write(data)
+			return
+		}
+		http.NotFound(w, r)
+	})
+
 	mux.HandleFunc("/api/reload", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/event-stream")
 		w.Header().Set("Cache-Control", "no-cache")

@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Asset Library — Any Office</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #111010;
+      color: #f3efe9;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding: 20px;
+    }
+    .container { max-width: 1300px; margin: 0 auto; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    h1 { font-size: 1.3rem; }
+    .controls { display: flex; gap: 10px; align-items: center; }
+    input {
+      background: #201d1d;
+      border: 1px solid #332e29;
+      color: #f3efe9;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      width: 240px;
+    }
+    a {
+      color: #fbbf24;
+      text-decoration: none;
+      font-size: 0.88rem;
+      padding: 8px 12px;
+      border: 1px solid #332e29;
+      border-radius: 8px;
+      background: #181616;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 12px;
+    }
+    .card {
+      background: #181616;
+      border: 1px solid #2c2828;
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+    .card:hover { border-color: #fbbf24; }
+    .preview {
+      width: 100%;
+      height: 88px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #222020;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    canvas {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      max-width: 100%;
+      max-height: 100%;
+    }
+    .name {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-align: center;
+      word-break: break-all;
+    }
+    .meta { font-size: 0.72rem; color: #8c857e; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Asset Library (<span id="count">0</span>)</h1>
+      </div>
+      <div class="controls">
+        <input type="text" id="search" placeholder="Cari nama asset..." />
+        <a href="/">← Kembali ke Office</a>
+      </div>
+    </header>
+    <div class="grid" id="grid"></div>
+  </div>
+
+  <script>
+    const TILE = 16;
+    const SCALE = 2;
+    let atlas = null;
+    const atlasImg = new Image();
+
+    function renderGrid() {
+      const q = document.getElementById("search").value.trim().toLowerCase();
+      const entries = Object.entries(atlas.objects).filter(([name]) => name.toLowerCase().includes(q));
+      document.getElementById("count").textContent = entries.length;
+
+      const gridEl = document.getElementById("grid");
+      gridEl.innerHTML = "";
+
+      for (const [name, grid] of entries) {
+        const gh = grid.length;
+        const gw = grid[0].length;
+
+        const card = document.createElement("div");
+        card.className = "card";
+        card.title = "Klik untuk copy nama";
+        card.onclick = () => {
+          navigator.clipboard?.writeText(name);
+        };
+
+        const preview = document.createElement("div");
+        preview.className = "preview";
+
+        const c = document.createElement("canvas");
+        c.width = gw * TILE * SCALE;
+        c.height = gh * TILE * SCALE;
+        const ctx = c.getContext("2d");
+        ctx.imageSmoothingEnabled = false;
+
+        for (let r = 0; r < gh; r++) {
+          for (let col = 0; col < gw; col++) {
+            const tileId = grid[r][col];
+            if (tileId == null) continue;
+            const sx = (tileId % atlas.columns) * TILE;
+            const sy = Math.floor(tileId / atlas.columns) * TILE;
+            ctx.drawImage(
+              atlasImg, sx, sy, TILE, TILE,
+              col * TILE * SCALE, r * TILE * SCALE, TILE * SCALE, TILE * SCALE
+            );
+          }
+        }
+
+        preview.appendChild(c);
+        card.innerHTML = `<div class="name">${name}</div><div class="meta">${gw}×${gh} tiles</div>`;
+        card.prepend(preview);
+        gridEl.appendChild(card);
+      }
+    }
+
+    async function init() {
+      const res = await fetch("/assets/atlas.json");
+      atlas = await res.json();
+      atlasImg.onload = renderGrid;
+      atlasImg.src = "/assets/atlas.png";
+    }
+
+    document.getElementById("search").addEventListener("input", renderGrid);
+    init();
+  </script>
+</body>
+</html>
