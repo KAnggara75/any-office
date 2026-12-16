@@ -1,0 +1,60 @@
+{
+  "frames": {
+    "chaud_idle_up_right_0": { "frame": { "x": 0, "y": 0, "w": 34, "h": 78 }, "rotated": false, "trimmed": false, "spriteSourceSize": { "x": 0, "y": 0, "w": 34, "h": 78 }, "sourceSize": { "w": 34, "h": 78 }, "duration": 150 },
+    "chaud_idle_down_right_0": { "frame": { "x": 0, "y": 78, "w": 34, "h": 78 }, "rotated": false, "trimmed": false, "spriteSourceSize": { "x": 0, "y": 0, "w": 34, "h": 78 }, "sourceSize": { "w": 34, "h": 78 }, "duration": 150 },
+    "chaud_idle_down_left_0": { "frame": { "x": 0, "y": 156, "w": 34, "h": 78 }, "rotated": false, "trimmed": false, "spriteSourceSize": { "x": 0, "y": 0, "w": 34, "h": 78 }, "sourceSize": { "w": 34, "h": 78 }, "duration": 150 },
+    "chaud_idle_up_left_0": { "frame": { "x": 0, "y": 234, "w": 34, "h": 78 }, "rotated": false, "trimmed": false, "spriteSourceSize": { "x": 0, "y": 0, "w": 34, "h": 78 }, "sourceSize": { "w": 34, "h": 78 }, "duration": 150 },
+    "chaud_walk_up_right_0": { "frame": { "x": 0, "y": 312, "w": 34, "h": 78 }, "rotated": false, "trimmed": false, "spriteSourceSize": { "x": 0, "y": 0, "w": 34, "h": 78 }, "sourceSize": { "w": 34, "h": 78 }, "duration": 100 },
+    "chaud_walk_up_right_1": { "frame": { "x": 34, "y": 312, "w": 34, "h": 78 }, "rotated": false, "trimmed": false, "spriteSourceSize": { "x": 0, "y": 0, "w": 34, "h": 78 }, "sourceSize": { "w": 34, "h": 78 }, "duration": 100 },
+    "chaud_walk_up_right_2": { "frame": { "x": 68, "y": 312, "w": 34, "h": 78 }, "rotated": false, "trimmed": false, "spriteSourceSize": { "x": 0, "y": 0, "w": 34, "h": 78 }, "sourceSize": { "w": 34, "h": 78 }, "duration": 100 },
+    "chaud_walk_up_right_3": { "frame": { "x": 102, "y": 312, "w": 34, "h": 78 }, "rotated": false, "trimmed": false, "spriteSourceSize": { "x": 0, "y": 0, "w": 34, "h": 78 }, "sourceSize": { "w": 34, "h": 78 }, "duration": 100 },
+    "chaud_walk_up_right_4": { "frame": { "x": 136, "y": 312, "w": 34, "h": 78 }, "rotated": false, "trimmed": false, "spriteSourceSize": { "x": 0, "y": 0, "w": 34, "h": 78 }, "sourceSize": { "w": 34, "h": 78 }, "duration": 100 },
+    "chaud_walk_up_right_5": { "frame": { "x": 170, "y": 312, "w": 34, "h": 78 }, "rotated": false, "trimmed": false, "spriteSourceSize": { "x": 0, "y": 0, "w": 34, "h": 78 }, "sourceSize": { "w": 34, "h": 78 }, "duration": 100 },
+    "chaud_walk_down_right_0": { "frame": { "x": 0, "y": 390, "w": 34, "h": 78 }, "rotated": false, "trimmed": false, "spriteSourceSize": { "x": 0, "y": 0, "w": 34, "h": 78 }, "sourceSize": { "w": 34, "h": 78 }, "duration": 100 },
+    "chaud_walk_down_right_1": { "frame": { "x": 34, "y": 390, "w": 34, "h": 78 }, "rotated": false, "trimmed": false, "spriteSourceSize": { "x": 0, "y": 0, "w": 34, "h": 78 }, "sourceSize": { "w": 34, "h": 78 }, "duration": 100 },
+    "chaud_walk_down_right_2": { "frame": { "x": 68, "y": 390, "w": 34, "h": 78 }, "rotated": false, "trimmed": false, "spriteSourceSize": { "x": 0, "y": 0, "w": 34, "h": 78 }, "sourceSize": { "w": 34, "h": 78 }, "duration": 100 },
+    "chaud_walk_down_right_3": { "frame": { "x": 102, "y": 390, "w": 34, "h": 78 }, "rotated": false, "trimmed": false, "spriteSourceSize": { "x": 0, "y": 0, "w": 34, "h": 78 }, "sourceSize": { "w": 34, "h": 78 }, "duration": 100 },
+    "chaud_walk_down_right_4": { "frame": { "x": 136, "y": 390, "w": 34, "h": 78 }, "rotated": false, "trimmed": false, "spriteSourceSize": { "x": 0, "y": 0, "w": 34, "h": 78 }, "sourceSize": { "w": 34, "h": 78 }, "duration": 100 },
+    "chaud_walk_down_right_5": { "frame": { "x": 170, "y": 390, "w": 34, "h": 78 }, "rotated": false, "trimmed": false, "spriteSourceSize": { "x": 0, "y": 0, "w": 34, "h": 78 }, "sourceSize": { "w": 34, "h": 78 }, "duration": 100 },
+    "chaud_walk_down_left_0": { "frame": { "x": 0, "y": 468, "w": 34, "h": 78 }, "rotated": false, "trimmed": false, "spriteSourceSize": { "x": 0, "y": 0, "w": 34, "h": 78 }, "sourceSize": { "w": 34, "h": 78 }, "duration": 100 },
+    "chaud_walk_down_left_1": { "frame": { "x": 34, "y": 468, "w": 34, "h": 78 }, "rotated": false, "trimmed": false, "spriteSourceSize": { "x": 0, "y": 0, "w": 34, "h": 78 }, "sourceSize": { "w": 34, "h": 78 }, "duration": 100 },
+    "chaud_walk_down_left_2": { "frame": { "x": 68, "y": 468, "w": 34, "h": 78 }, "rotated": false, "trimmed": false, "spriteSourceSize": { "x": 0, "y": 0, "w": 34, "h": 78 }, "sourceSize": { "w": 34, "h": 78 }, "duration": 100 },
+    "chaud_walk_down_left_3": { "frame": { "x": 102, "y": 468, "w": 34, "h": 78 }, "rotated": false, "trimmed": false, "spriteSourceSize": { "x": 0, "y": 0, "w": 34, "h": 78 }, "sourceSize": { "w": 34, "h": 78 }, "duration": 100 },
+    "chaud_walk_down_left_4": { "frame": { "x": 136, "y": 468, "w": 34, "h": 78 }, "rotated": false, "trimmed": false, "spriteSourceSize": { "x": 0, "y": 0, "w": 34, "h": 78 }, "sourceSize": { "w": 34, "h": 78 }, "duration": 100 },
+    "chaud_walk_down_left_5": { "frame": { "x": 170, "y": 468, "w": 34, "h": 78 }, "rotated": false, "trimmed": false, "spriteSourceSize": { "x": 0, "y": 0, "w": 34, "h": 78 }, "sourceSize": { "w": 34, "h": 78 }, "duration": 100 },
+    "chaud_walk_up_left_0": { "frame": { "x": 0, "y": 546, "w": 34, "h": 78 }, "rotated": false, "trimmed": false, "spriteSourceSize": { "x": 0, "y": 0, "w": 34, "h": 78 }, "sourceSize": { "w": 34, "h": 78 }, "duration": 100 },
+    "chaud_walk_up_left_1": { "frame": { "x": 34, "y": 546, "w": 34, "h": 78 }, "rotated": false, "trimmed": false, "spriteSourceSize": { "x": 0, "y": 0, "w": 34, "h": 78 }, "sourceSize": { "w": 34, "h": 78 }, "duration": 100 },
+    "chaud_walk_up_left_2": { "frame": { "x": 68, "y": 546, "w": 34, "h": 78 }, "rotated": false, "trimmed": false, "spriteSourceSize": { "x": 0, "y": 0, "w": 34, "h": 78 }, "sourceSize": { "w": 34, "h": 78 }, "duration": 100 },
+    "chaud_walk_up_left_3": { "frame": { "x": 102, "y": 546, "w": 34, "h": 78 }, "rotated": false, "trimmed": false, "spriteSourceSize": { "x": 0, "y": 0, "w": 34, "h": 78 }, "sourceSize": { "w": 34, "h": 78 }, "duration": 100 },
+    "chaud_walk_up_left_4": { "frame": { "x": 136, "y": 546, "w": 34, "h": 78 }, "rotated": false, "trimmed": false, "spriteSourceSize": { "x": 0, "y": 0, "w": 34, "h": 78 }, "sourceSize": { "w": 34, "h": 78 }, "duration": 100 },
+    "chaud_walk_up_left_5": { "frame": { "x": 170, "y": 546, "w": 34, "h": 78 }, "rotated": false, "trimmed": false, "spriteSourceSize": { "x": 0, "y": 0, "w": 34, "h": 78 }, "sourceSize": { "w": 34, "h": 78 }, "duration": 100 }
+  },
+  "animations": {
+    "idle_up_right": ["chaud_idle_up_right_0"],
+    "idle_down_right": ["chaud_idle_down_right_0"],
+    "idle_down_left": ["chaud_idle_down_left_0"],
+    "idle_up_left": ["chaud_idle_up_left_0"],
+    "walk_up_right": ["chaud_walk_up_right_0", "chaud_walk_up_right_1", "chaud_walk_up_right_2", "chaud_walk_up_right_3", "chaud_walk_up_right_4", "chaud_walk_up_right_5"],
+    "walk_down_right": ["chaud_walk_down_right_0", "chaud_walk_down_right_1", "chaud_walk_down_right_2", "chaud_walk_down_right_3", "chaud_walk_down_right_4", "chaud_walk_down_right_5"],
+    "walk_down_left": ["chaud_walk_down_left_0", "chaud_walk_down_left_1", "chaud_walk_down_left_2", "chaud_walk_down_left_3", "chaud_walk_down_left_4", "chaud_walk_down_left_5"],
+    "walk_up_left": ["chaud_walk_up_left_0", "chaud_walk_up_left_1", "chaud_walk_up_left_2", "chaud_walk_up_left_3", "chaud_walk_up_left_4", "chaud_walk_up_left_5"]
+  },
+  "meta": {
+    "app": "https://www.aseprite.org/",
+    "version": "1.3",
+    "image": "chaud.png",
+    "format": "RGBA8888",
+    "size": { "w": 204, "h": 624 },
+    "scale": "1",
+    "frameTags": [
+      { "name": "idle_up_right", "from": 0, "to": 0, "direction": "forward" },
+      { "name": "idle_down_right", "from": 1, "to": 1, "direction": "forward" },
+      { "name": "idle_down_left", "from": 2, "to": 2, "direction": "forward" },
+      { "name": "idle_up_left", "from": 3, "to": 3, "direction": "forward" },
+      { "name": "walk_up_right", "from": 4, "to": 9, "direction": "forward" },
+      { "name": "walk_down_right", "from": 10, "to": 15, "direction": "forward" },
+      { "name": "walk_down_left", "from": 16, "to": 21, "direction": "forward" },
+      { "name": "walk_up_left", "from": 22, "to": 27, "direction": "forward" }
+    ]
+  }
+}
