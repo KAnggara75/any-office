@@ -1,6 +1,7 @@
 package server
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"os"
@@ -34,6 +35,7 @@ func NewMux(lsAddr, csrfToken string) http.Handler {
 	mux.HandleFunc("/character", serveHTML("character.html"))
 
 	mux.Handle("/assets/gba/", http.StripPrefix("/assets/gba/", http.FileServer(http.Dir("assets/gba"))))
+	mux.Handle("/js/", http.StripPrefix("/js/", http.FileServer(http.Dir("js"))))
 	mux.HandleFunc("/assets/atlas.png", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "image/png")
 		_, _ = w.Write(office.AtlasPNG)
@@ -53,6 +55,7 @@ func NewMux(lsAddr, csrfToken string) http.Handler {
 	mux.HandleFunc("/api/conversations", proxy.ConversationHandler(client, lsAddr, csrfToken, "ListConversations"))
 	mux.HandleFunc("/api/conversation", proxy.ConversationHandler(client, lsAddr, csrfToken, "GetConversation"))
 	mux.HandleFunc("/api/characters", charactersHandler)
+	mux.HandleFunc("/api/agent-states", agentStatesHandler)
 	mux.HandleFunc("/api/reload", reloadHandler)
 
 	return mux
@@ -96,6 +99,28 @@ func charactersHandler(w http.ResponseWriter, r *http.Request) {
 		return nil
 	})
 	proxy.WriteJSON(w, http.StatusOK, items)
+}
+
+func agentStatesHandler(w http.ResponseWriter, r *http.Request) {
+	matches, _ := filepath.Glob("/tmp/tmux_agent_state_*.json")
+	states := make(map[string]string)
+	for _, m := range matches {
+		if strings.HasSuffix(m, "_global.json") {
+			continue
+		}
+		data, err := os.ReadFile(m)
+		if err != nil {
+			continue
+		}
+		var payload struct {
+			ConversationID string `json:"conversation_id"`
+			AgentState     string `json:"agent_state"`
+		}
+		if err := json.Unmarshal(data, &payload); err == nil && payload.ConversationID != "" {
+			states[payload.ConversationID] = payload.AgentState
+		}
+	}
+	proxy.WriteJSON(w, http.StatusOK, states)
 }
 
 func reloadHandler(w http.ResponseWriter, r *http.Request) {
