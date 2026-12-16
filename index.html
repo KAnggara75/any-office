@@ -293,7 +293,7 @@
         }
       }
       for (let y = tpl.left.yStart; y < rows + tpl.left.yEndOffset; y++) {
-        if (y === 15 || y === 17) continue; // baris 16 & 18 terbuka
+        if (y === 15 || y === 16) continue; // baris 16 & 17 terbuka
         drawObjectRotated(tpl.left.object, tpl.left.x, y, tpl.left.rotate);
         drawObjectRotated(tpl.right.object, cols + tpl.right.xOffset, y, tpl.right.rotate);
       }
@@ -551,10 +551,16 @@
           const navi = sprites["navi"];
           if (navi) {
             const keys = Object.keys(navi.frames);
-            let frameName = "navi_idle_down_right_0";
+            const idleFrames = [
+              "navi_idle_down_left_0",
+              "navi_idle_down_right_0",
+              "navi_idle_up_left_0",
+              "navi_idle_up_right_0",
+            ];
+            let frameName = idleFrames[(Math.floor(tick / 6) + idx) % idleFrames.length];
             if (isRunning) {
-              const walkKeys = keys.filter(k => k.startsWith("navi_walk_down_right_")).sort();
-              if (walkKeys.length > 0) frameName = walkKeys[tick % walkKeys.length];
+              const frontKeys = keys.filter(k => k.startsWith("navi_front")).sort();
+              if (frontKeys.length > 0) frameName = frontKeys[tick % frontKeys.length];
             }
             const f = (navi.frames[frameName] || Object.values(navi.frames)[0]).frame;
             const nw = Math.round(STEP * 1.5);
