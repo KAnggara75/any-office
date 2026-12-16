@@ -484,9 +484,9 @@
       }
       ctx.restore();
 
-      // Dinding horizontal di baris 12 (y = 11), kolom E:F (x = 4..5) terbuka
+      // Dinding horizontal di baris 12 (y = 11), kolom E:F (x = 4..5) dan T:U (x = 19..20) terbuka
       for (let x = 1; x < cols - 1; x++) {
-        if (x >= 4 && x <= 5) continue;
+        if ((x >= 4 && x <= 5) || (x >= 19 && x <= 20)) continue;
         drawObject("wall", x, 11);
       }
 
@@ -514,13 +514,12 @@
         drawBubble(chairPos.x, chairPos.y, slowTick % 2 === 0 ? "Working." : "Working..");
       }
 
-      // kid.png (baris 18, jalan kiri -> kanan, hide 3s), man.png (baris 18), women.png (baris 20), navi.png (baris 22)
+      // kid.png (baris 18), man.png (baris 18), women.png (baris 20), serena (baris 22)
       if (Date.now() >= kidHiddenUntil) {
         drawAnimatedSprite("kid", kidX, 17, 1);
       }
       drawAnimatedSprite("man", manX, 17, manDir);
       drawAnimatedSprite("women", womenX, 19, womenDir);
-      drawAnimatedSprite("navi", naviX, 21, naviDir);
 
       // Ruler & highlight koordinat (opsional)
       if (gridToggle.checked) {
@@ -528,7 +527,7 @@
         drawChessGrid(cols, rows);
       }
 
-      // Agent aktif 24 jam terakhir berurutan di baris B25:AU25 (x = 1..46, y = 24)
+      // Agent aktif 24 jam terakhir berurutan di baris B25:AU25 menggunakan navi.json
       const startPos = parseCellRef("B25");
       if (startPos) {
         activeAgents24h.forEach((c, idx) => {
@@ -537,7 +536,24 @@
           const title = c.annotations?.title || c.state?.summary || "agent";
           const color = AGENT_COLORS[idx % AGENT_COLORS.length];
           const isRunning = c.state?.runState === "RUN_STATE_RUNNING";
-          drawCharacter(gx, startPos.y, color);
+          const navi = sprites["navi"];
+          if (navi) {
+            const keys = Object.keys(navi.frames);
+            let frameName = "navi_idle_down_right_0";
+            if (isRunning) {
+              const walkKeys = keys.filter(k => k.startsWith("navi_walk_down_right_")).sort();
+              if (walkKeys.length > 0) frameName = walkKeys[tick % walkKeys.length];
+            }
+            const f = (navi.frames[frameName] || Object.values(navi.frames)[0]).frame;
+            const nw = Math.round(STEP * 1.5);
+            const nh = Math.round(nw * (f.h / f.w));
+            ctx.drawImage(
+              navi.sheet, f.x, f.y, f.w, f.h,
+              gx * STEP - Math.round((nw - STEP) / 2), (startPos.y + 1) * STEP - nh, nw, nh
+            );
+          } else {
+            drawCharacter(gx, startPos.y, color);
+          }
           if (isRunning) {
             drawBubble(gx, startPos.y, "Working...");
           }
