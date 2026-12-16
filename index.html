@@ -63,7 +63,7 @@
       <option value="floor_mustard">Mustard</option>
     </select>
     <label style="display:flex;align-items:center;gap:4px;cursor:pointer;">
-      <input type="checkbox" id="gridToggle" checked /> Grid
+      <input type="checkbox" id="gridToggle" checked /> Ruler
     </label>
   </div>
 
@@ -167,6 +167,62 @@
       }
     }
 
+    function parseCellRef(ref) {
+      const m = ref.trim().toUpperCase().match(/^([A-Z]+)(\d+)$/);
+      if (!m) return null;
+      let col = 0;
+      for (let i = 0; i < m[1].length; i++) {
+        col = col * 26 + (m[1].charCodeAt(i) - 64);
+      }
+      return { x: col - 1, y: parseInt(m[2], 10) - 1 };
+    }
+
+    function drawObjectRange(name, expr) {
+      const grid = atlas.objects[name];
+      if (!grid) return;
+      const gh = grid.length;
+      const gw = grid[0].length;
+      for (const part of expr.split(";")) {
+        const seg = part.trim();
+        if (!seg || !seg.includes(":")) continue;
+        const [a, b] = seg.split(":").map(parseCellRef);
+        if (!a || !b) continue;
+        const x0 = Math.min(a.x, b.x), x1 = Math.max(a.x, b.x);
+        const y0 = Math.min(a.y, b.y), y1 = Math.max(a.y, b.y);
+        for (let y = y0; y <= y1; y++) {
+          const r = y === y0 ? 0 : y === y1 ? gh - 1 : 1 % gh;
+          for (let x = x0; x <= x1; x++) {
+            const c = x === x0 ? 0 : x === x1 ? gw - 1 : 1 % gw;
+            drawTileId(grid[r][c], x, y);
+          }
+        }
+      }
+    }
+
+    function drawCellHighlights(expr, color = "rgba(59, 130, 246, 0.45)") {
+      ctx.save();
+      ctx.fillStyle = color;
+      for (const part of expr.split(";")) {
+        const seg = part.trim();
+        if (!seg) continue;
+        if (seg.includes(":")) {
+          const [a, b] = seg.split(":").map(parseCellRef);
+          if (!a || !b) continue;
+          const x0 = Math.min(a.x, b.x), x1 = Math.max(a.x, b.x);
+          const y0 = Math.min(a.y, b.y), y1 = Math.max(a.y, b.y);
+          for (let y = y0; y <= y1; y++) {
+            for (let x = x0; x <= x1; x++) {
+              ctx.fillRect(x * STEP, y * STEP, STEP, STEP);
+            }
+          }
+        } else {
+          const p = parseCellRef(seg);
+          if (p) ctx.fillRect(p.x * STEP, p.y * STEP, STEP, STEP);
+        }
+      }
+      ctx.restore();
+    }
+
     function colLabel(idx) {
       let label = "";
       let n = idx;
@@ -228,8 +284,12 @@
       // Dinding keliling dari template
       drawPerimeterWalls(cols, rows);
 
-      // Koordinat catur (opsional)
+      // Karpet di B2:F5
+      drawObjectRange("rug", "B2:F5");
+
+      // Ruler & highlight koordinat (opsional)
       if (gridToggle.checked) {
+        drawCellHighlights("A1:A5");
         drawChessGrid(cols, rows);
       }
     }
