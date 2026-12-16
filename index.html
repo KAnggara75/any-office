@@ -789,17 +789,14 @@
         } else {
           drawCharacter(gx, gy, color);
         }
-        if (isRunning) {
-          drawBubble(gx, gy, "Working...");
-        }
         ctx.save();
         ctx.font = "bold 9px sans-serif";
         ctx.textAlign = "center";
         ctx.fillStyle = "rgba(17,16,16,0.8)";
-        ctx.fillRect(gx * STEP - 4, (gy + 1) * STEP + 2, STEP + 8, 12);
+        ctx.fillRect(gx * STEP - 4, (gy - 1) * STEP - 30, STEP + 8, 12);
         ctx.fillStyle = isRunning ? "#22c55e" : "#f3efe9";
         const shortName = title.length > 7 ? title.slice(0, 6) + "…" : title;
-        ctx.fillText(shortName, gx * STEP + STEP / 2, (gy + 1) * STEP + 11);
+        ctx.fillText(shortName, gx * STEP + STEP / 2, (gy - 1) * STEP - 21);
         ctx.restore();
       });
     }
