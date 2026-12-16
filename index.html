@@ -461,6 +461,15 @@
       // Lantai pink di A1:J14 (x = 0..9, y = 0..13)
       fillFloor("floor_pink", 0, 0, 10, 14);
 
+      // Lantai sage di L4:AC13 (x = 11..28, y = 3..12)
+      fillFloor("floor_sage", 11, 3, 18, 10);
+
+      // Lantai blue di AE4:AM13 (x = 30..38, y = 3..12)
+      fillFloor("floor_blue", 30, 3, 9, 10);
+
+      // Lantai wood di AO4:AW13 (x = 40..48, y = 3..12)
+      fillFloor("floor_wood", 40, 3, 9, 10);
+
       // Doormat di E11
       const doormatPos = parseCellRef("E11");
       if (doormatPos) drawObject("doormat", doormatPos.x, doormatPos.y);
@@ -512,9 +521,21 @@
       const ap12Pos = parseCellRef("AP12");
       if (ap12Pos) drawObject("door", ap12Pos.x, ap12Pos.y);
 
-      // Standing desk di B4 & kursi kerja di B6
+      // Standing desk di B4 & bookshelf di L4
       const sdPos = parseCellRef("B4");
       if (sdPos) drawObject("standing_desk", sdPos.x, sdPos.y);
+      const bsPos = parseCellRef("M2");
+      if (bsPos) drawObject("bookshelf", bsPos.x, bsPos.y);
+      const tcPos = parseCellRef("P2");
+      if (tcPos) drawObject("trophy_cabinet", tcPos.x, tcPos.y);
+      const sbPos = parseCellRef("S1");
+      if (sbPos) drawObject("screen_bars", sbPos.x, sbPos.y);
+      const slPos = parseCellRef("U1");
+      if (slPos) drawObject("screen_line", slPos.x, slPos.y);
+      const wsPos = parseCellRef("X2");
+      if (wsPos) drawObject("wall_shelf", wsPos.x, wsPos.y);
+      const ws2Pos = parseCellRef("AA2");
+      if (ws2Pos) drawObject("wall_shelf", ws2Pos.x, ws2Pos.y);
       const chairPos = parseCellRef("C6");
       if (chairPos) {
         const sp = sprites["man"];
