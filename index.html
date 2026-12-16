@@ -474,7 +474,7 @@
       const noticePos = parseCellRef("I2");
       if (noticePos) drawObject("notice", noticePos.x, noticePos.y);
 
-      // Dinding dalam 1x1 warna bata di K4:K12 (di bawah dinding tengah)
+      // Dinding dalam 1x1 warna bata di K4:K12 & AD4:AD11 (di bawah dinding tengah)
       ctx.save();
       ctx.fillStyle = "#a14a3b";
       ctx.strokeStyle = "#7c3327";
@@ -482,19 +482,31 @@
         ctx.fillRect(10 * STEP, y * STEP, STEP, STEP);
         ctx.strokeRect(10 * STEP + 0.5, y * STEP + 0.5, STEP - 1, STEP - 1);
       }
+      for (let y = 3; y <= 10; y++) {
+        ctx.fillRect(29 * STEP, y * STEP, STEP, STEP);
+        ctx.strokeRect(29 * STEP + 0.5, y * STEP + 0.5, STEP - 1, STEP - 1);
+        ctx.fillRect(39 * STEP, y * STEP, STEP, STEP);
+        ctx.strokeRect(39 * STEP + 0.5, y * STEP + 0.5, STEP - 1, STEP - 1);
+      }
       ctx.restore();
 
-      // Dinding horizontal di baris 12 (y = 11), kolom E:F (x = 4..5) dan T:U (x = 19..20) terbuka
+      // Dinding horizontal di baris 12 (y = 11), kolom E:F (4..5), M:N (12..13), AF:AG (31..32), AP:AQ (41..42) terbuka
       for (let x = 1; x < cols - 1; x++) {
-        if ((x >= 4 && x <= 5) || (x >= 19 && x <= 20)) continue;
+        if ((x >= 4 && x <= 5) || (x >= 12 && x <= 13) || (x >= 31 && x <= 32) || (x >= 41 && x <= 42)) continue;
         drawObject("wall", x, 11);
       }
 
-      // Pintu kaca di E12 & pintu terbuka di AD30
+      // Pintu kaca di E12 & AD30, pintu terbuka di M12, AF12, AP12
       const glassDoorPos = parseCellRef("E12");
       if (glassDoorPos) drawObject("door_glass", glassDoorPos.x, glassDoorPos.y);
       const doorwayPos = parseCellRef("AD30");
       if (doorwayPos) drawObject("door_glass", doorwayPos.x, doorwayPos.y);
+      const l12Pos = parseCellRef("M12");
+      if (l12Pos) drawObject("doorway", l12Pos.x, l12Pos.y);
+      const af12Pos = parseCellRef("AF12");
+      if (af12Pos) drawObject("doorway", af12Pos.x, af12Pos.y);
+      const ap12Pos = parseCellRef("AP12");
+      if (ap12Pos) drawObject("door", ap12Pos.x, ap12Pos.y);
 
       // Standing desk di B4 & kursi kerja di B6
       const sdPos = parseCellRef("B4");
