@@ -161,6 +161,17 @@
     let manX = 46, manDir = -1;
     let womenX = 12, womenDir = 1;
     let naviX = 32, naviDir = -1;
+    const WORKSTATIONS = [
+      { desk: "L4",  chair: "M6",   seat: "M7"   },
+      { desk: "Q4",  chair: "R6",   seat: "R7"   },
+      { desk: "T4",  chair: "U6",   seat: "U7"   },
+      { desk: "X4",  chair: "Y6",   seat: "Y7"   },
+      { desk: "AA4", chair: "AB6",  seat: "AB7"  },
+      { desk: "Q8",  chair: "R10",  seat: "R11"  },
+      { desk: "T8",  chair: "U10",  seat: "U11"  },
+      { desk: "X8",  chair: "Y10",  seat: "Y11"  },
+      { desk: "AA8", chair: "AB10", seat: "AB11" },
+    ];
     const NEW_MODELS = [];
     let activeAgents24h = [];
     const AGENT_COLORS = ["#3b82f6", "#ec4899", "#8b5cf6", "#14b8a6", "#f97316", "#eab308"];
@@ -533,16 +544,16 @@
       if (wsPos) drawObject("wall_shelf", wsPos.x, wsPos.y);
       const ws2Pos = parseCellRef("AA2");
       if (ws2Pos) drawObject("wall_shelf", ws2Pos.x, ws2Pos.y);
-      for (const ref of ["L4", "Q4", "T4", "X4", "AA4", "Q8", "T8", "X8", "AA8"]) {
-        const lapPos = parseCellRef(ref);
-        if (lapPos) drawObject("laptop_off", lapPos.x, lapPos.y);
-      }
+      WORKSTATIONS.forEach((ws, idx) => {
+        const agent = activeAgents24h[idx];
+        const isRunning = agent?.state?.runState === "RUN_STATE_RUNNING";
+        const deskPos = parseCellRef(ws.desk);
+        if (deskPos) drawObject(isRunning ? "laptop_on" : "laptop_off", deskPos.x, deskPos.y);
+        const chairPos = parseCellRef(ws.chair);
+        if (chairPos) drawObject("chair_up_blue", chairPos.x, chairPos.y);
+      });
       const sofaPos = parseCellRef("K8");
       if (sofaPos) drawObjectRotated("sofa", sofaPos.x, sofaPos.y, -90);
-      for (const ref of ["M6", "R6", "U6", "Y6", "AB6", "R10", "U10", "Y10", "AB10"]) {
-        const cbPos = parseCellRef(ref);
-        if (cbPos) drawObject("chair_up_blue", cbPos.x, cbPos.y);
-      }
       const bbPos = parseCellRef("AL5");
       if (bbPos) drawObject("beanbag_pink", bbPos.x, bbPos.y);
       const chairPos = parseCellRef("C6");
@@ -745,10 +756,9 @@
         ctx.restore();
       });
 
-      // Agent aktif 24 jam terakhir di kursi M7, R7, U7, Y7, AB7, R11, U11, Y11, AB11
-      const AGENT_SEATS = ["M7", "R7", "U7", "Y7", "AB7", "R11", "U11", "Y11", "AB11"];
-      activeAgents24h.slice(0, AGENT_SEATS.length).forEach((c, idx) => {
-        const seatPos = parseCellRef(AGENT_SEATS[idx]);
+      // Agent aktif 24 jam terakhir di kursi WORKSTATIONS
+      activeAgents24h.slice(0, WORKSTATIONS.length).forEach((c, idx) => {
+        const seatPos = parseCellRef(WORKSTATIONS[idx].seat);
         if (!seatPos) return;
         const gx = seatPos.x;
         const gy = seatPos.y;
