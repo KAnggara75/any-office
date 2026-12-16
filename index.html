@@ -316,6 +316,16 @@
       // Dinding keliling dari template
       drawPerimeterWalls(cols, rows);
 
+      // Jendela di C1
+      const winPos = parseCellRef("C1");
+      if (winPos) drawObject("window", winPos.x, winPos.y);
+
+      // Whiteboard di F1 & Notice di H1
+      const wbPos = parseCellRef("F1");
+      if (wbPos) drawObject("whiteboard", wbPos.x, wbPos.y);
+      const noticePos = parseCellRef("I1");
+      if (noticePos) drawObject("notice", noticePos.x, noticePos.y);
+
       // Dinding dalam 1x1 warna bata di K4:K12 (di bawah dinding tengah)
       ctx.save();
       ctx.fillStyle = "#a14a3b";
@@ -335,6 +345,10 @@
       // Pintu kaca di E12
       const glassDoorPos = parseCellRef("E12");
       if (glassDoorPos) drawObject("door_glass", glassDoorPos.x, glassDoorPos.y);
+
+      // Standing desk di B4
+      const sdPos = parseCellRef("B4");
+      if (sdPos) drawObject("standing_desk", sdPos.x, sdPos.y);
 
       // Ruler & highlight koordinat (opsional)
       if (gridToggle.checked) {
