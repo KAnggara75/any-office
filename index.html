@@ -313,6 +313,16 @@
       // Dinding keliling dari template
       drawPerimeterWalls(cols, rows);
 
+      // Dinding dalam 1x1 warna bata di K4:K12 (di bawah dinding tengah)
+      ctx.save();
+      ctx.fillStyle = "#a14a3b";
+      ctx.strokeStyle = "#7c3327";
+      for (let y = 3; y <= 11; y++) {
+        ctx.fillRect(10 * STEP, y * STEP, STEP, STEP);
+        ctx.strokeRect(10 * STEP + 0.5, y * STEP + 0.5, STEP - 1, STEP - 1);
+      }
+      ctx.restore();
+
       // Dinding horizontal di baris 12 (y = 11), kolom E:F (x = 4..5) terbuka
       for (let x = 1; x < cols - 1; x++) {
         if (x >= 4 && x <= 5) continue;
