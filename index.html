@@ -536,6 +536,16 @@
       if (wsPos) drawObject("wall_shelf", wsPos.x, wsPos.y);
       const ws2Pos = parseCellRef("AA2");
       if (ws2Pos) drawObject("wall_shelf", ws2Pos.x, ws2Pos.y);
+      for (const ref of ["L4", "Q4", "T4", "X4", "AA4", "Q8", "T8", "X8", "AA8"]) {
+        const lapPos = parseCellRef(ref);
+        if (lapPos) drawObject("laptop_off", lapPos.x, lapPos.y);
+      }
+      const sofaPos = parseCellRef("K8");
+      if (sofaPos) drawObjectRotated("sofa", sofaPos.x, sofaPos.y, -90);
+      for (const ref of ["M6", "R6", "U6", "Y6", "AB6", "R10", "U10", "Y10", "AB10"]) {
+        const cbPos = parseCellRef(ref);
+        if (cbPos) drawObject("chair_up_blue", cbPos.x, cbPos.y);
+      }
       const chairPos = parseCellRef("C6");
       if (chairPos) {
         const sp = sprites["man"];
@@ -598,54 +608,53 @@
         ctx.restore();
       });
 
-      // Agent aktif 24 jam terakhir berurutan di baris B25:AU25 menggunakan navi.json
-      const startPos = parseCellRef("B25");
-      if (startPos) {
-        activeAgents24h.forEach((c, idx) => {
-          const gx = startPos.x + idx * 2;
-          if (gx > 46) return; // batas AU (col 46)
-          const title = c.annotations?.title || c.state?.summary || "agent";
-          const color = AGENT_COLORS[idx % AGENT_COLORS.length];
-          const isRunning = c.state?.runState === "RUN_STATE_RUNNING";
-          const navi = sprites["navi"];
-          if (navi) {
-            const keys = Object.keys(navi.frames);
-            const idleFrames = [
-              "navi_idle_down_left_0",
-              "navi_idle_down_right_0",
-              "navi_idle_up_left_0",
-              "navi_idle_up_right_0",
-            ];
-            let frameName = idleFrames[(Math.floor(tick / 6) + idx) % idleFrames.length];
-            if (isRunning) {
-              const frontKeys = keys.filter(k => k.startsWith("navi_front")).sort();
-              if (frontKeys.length > 0) frameName = frontKeys[tick % frontKeys.length];
-            }
-            const f = (navi.frames[frameName] || Object.values(navi.frames)[0]).frame;
-            const nw = Math.round(STEP * 1.5);
-            const nh = Math.round(nw * (f.h / f.w));
-            ctx.drawImage(
-              navi.sheet, f.x, f.y, f.w, f.h,
-              gx * STEP - Math.round((nw - STEP) / 2), (startPos.y + 1) * STEP - nh, nw, nh
-            );
-          } else {
-            drawCharacter(gx, startPos.y, color);
-          }
+      // Agent aktif 24 jam terakhir di kursi M7, R7, U7, Y7, AB7, R11, U11, Y11, AB11
+      const AGENT_SEATS = ["M7", "R7", "U7", "Y7", "AB7", "R11", "U11", "Y11", "AB11"];
+      activeAgents24h.slice(0, AGENT_SEATS.length).forEach((c, idx) => {
+        const seatPos = parseCellRef(AGENT_SEATS[idx]);
+        if (!seatPos) return;
+        const gx = seatPos.x;
+        const gy = seatPos.y;
+        const title = c.annotations?.title || c.state?.summary || "agent";
+        const color = AGENT_COLORS[idx % AGENT_COLORS.length];
+        const isRunning = c.state?.runState === "RUN_STATE_RUNNING";
+        const navi = sprites["navi"];
+        if (navi) {
+          const keys = Object.keys(navi.frames);
+          const idleFrames = [
+            "navi_idle_down_left_0",
+            "navi_idle_down_right_0",
+            "navi_idle_up_left_0",
+            "navi_idle_up_right_0",
+          ];
+          let frameName = idleFrames[(Math.floor(tick / 6) + idx) % idleFrames.length];
           if (isRunning) {
-            drawBubble(gx, startPos.y, "Working...");
+            const frontKeys = keys.filter(k => k.startsWith("navi_front")).sort();
+            if (frontKeys.length > 0) frameName = frontKeys[tick % frontKeys.length];
           }
-          // Label nama kecil di bawah karakter
-          ctx.save();
-          ctx.font = "bold 9px sans-serif";
-          ctx.textAlign = "center";
-          ctx.fillStyle = "rgba(17,16,16,0.8)";
-          ctx.fillRect(gx * STEP - 4, (startPos.y + 1) * STEP + 2, STEP + 8, 12);
-          ctx.fillStyle = isRunning ? "#22c55e" : "#f3efe9";
-          const shortName = title.length > 7 ? title.slice(0, 6) + "…" : title;
-          ctx.fillText(shortName, gx * STEP + STEP / 2, (startPos.y + 1) * STEP + 11);
-          ctx.restore();
-        });
-      }
+          const f = (navi.frames[frameName] || Object.values(navi.frames)[0]).frame;
+          const nw = Math.round(STEP * 1.5);
+          const nh = Math.round(nw * (f.h / f.w));
+          ctx.drawImage(
+            navi.sheet, f.x, f.y, f.w, f.h,
+            gx * STEP - Math.round((nw - STEP) / 2), (gy + 1) * STEP - nh, nw, nh
+          );
+        } else {
+          drawCharacter(gx, gy, color);
+        }
+        if (isRunning) {
+          drawBubble(gx, gy, "Working...");
+        }
+        ctx.save();
+        ctx.font = "bold 9px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = "rgba(17,16,16,0.8)";
+        ctx.fillRect(gx * STEP - 4, (gy + 1) * STEP + 2, STEP + 8, 12);
+        ctx.fillStyle = isRunning ? "#22c55e" : "#f3efe9";
+        const shortName = title.length > 7 ? title.slice(0, 6) + "…" : title;
+        ctx.fillText(shortName, gx * STEP + STEP / 2, (gy + 1) * STEP + 11);
+        ctx.restore();
+      });
     }
 
     floorSelect.addEventListener("change", () => {
