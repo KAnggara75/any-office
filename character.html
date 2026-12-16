@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Character Models — Any Office</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #111010;
+      color: #f3efe9;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding: 20px;
+    }
+    .container { max-width: 1300px; margin: 0 auto; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    h1 { font-size: 1.3rem; }
+    .controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    input, select {
+      background: #201d1d;
+      border: 1px solid #332e29;
+      color: #f3efe9;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+    }
+    a {
+      color: #fbbf24;
+      text-decoration: none;
+      font-size: 0.88rem;
+      padding: 8px 12px;
+      border: 1px solid #332e29;
+      border-radius: 8px;
+      background: #181616;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 12px;
+    }
+    .card {
+      background: #181616;
+      border: 1px solid #2c2828;
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+    .card:hover { border-color: #fbbf24; }
+    .preview {
+      width: 100%;
+      height: 96px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #222020;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    canvas {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      max-width: 100%;
+      max-height: 100%;
+    }
+    .name {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-align: center;
+      word-break: break-word;
+    }
+    .meta { font-size: 0.72rem; color: #8c857e; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Character Models (<span id="count">0</span>)</h1>
+      <div class="controls">
+        <select id="category">
+          <option value="">Semua Kategori</option>
+        </select>
+        <input type="text" id="search" placeholder="Cari karakter..." />
+        <a href="/">← Kembali ke Office</a>
+      </div>
+    </header>
+    <div class="grid" id="grid"></div>
+  </div>
+
+  <script>
+    let items = [];
+
+    function extractFirstSprite(img, targetCanvas) {
+      const off = document.createElement("canvas");
+      off.width = img.width;
+      off.height = img.height;
+      const octx = off.getContext("2d");
+      octx.drawImage(img, 0, 0);
+
+      const { data, width, height } = octx.getImageData(0, 0, off.width, off.height);
+      const bgR = data[0], bgG = data[1], bgB = data[2], bgA = data[3];
+
+      const isBg = (idx) => {
+        if (data[idx + 3] < 20) return true;
+        return Math.abs(data[idx] - bgR) < 8 &&
+               Math.abs(data[idx + 1] - bgG) < 8 &&
+               Math.abs(data[idx + 2] - bgB) < 8 &&
+               Math.abs(data[idx + 3] - bgA) < 20;
+      };
+
+      // Cari piksel non-background pertama (dari atas ke bawah, kiri ke kanan)
+      let startX = -1, startY = -1;
+      for (let y = 0; y < height && startY === -1; y++) {
+        for (let x = 0; x < width; x++) {
+          if (!isBg((y * width + x) * 4)) {
+            startX = x;
+            startY = y;
+            break;
+          }
+        }
+      }
+
+      if (startX === -1) return;
+
+      // Flood-fill / BFS untuk menemukan bounding box 1 karakter utuh
+      const visited = new Uint8Array(width * height);
+      const queue = [[startX, startY]];
+      visited[startY * width + startX] = 1;
+      let minX = startX, maxX = startX, minY = startY, maxY = startY;
+
+      while (queue.length > 0) {
+        const [cx, cy] = queue.pop();
+        if (cx < minX) minX = cx;
+        if (cx > maxX) maxX = cx;
+        if (cy < minY) minY = cy;
+        if (cy > maxY) maxY = cy;
+
+        for (let dy = -2; dy <= 2; dy++) {
+          for (let dx = -2; dx <= 2; dx++) {
+            const nx = cx + dx, ny = cy + dy;
+            if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
+            const pos = ny * width + nx;
+            if (visited[pos]) continue;
+            if (!isBg(pos * 4)) {
+              visited[pos] = 1;
+              queue.push([nx, ny]);
+            }
+          }
+        }
+      }
+
+      const sw = maxX - minX + 1;
+      const sh = maxY - minY + 1;
+      const scale = 2;
+      targetCanvas.width = sw * scale;
+      targetCanvas.height = sh * scale;
+
+      // Hapus background pada region sprite
+      const region = octx.getImageData(minX, minY, sw, sh);
+      const rd = region.data;
+      for (let i = 0; i < rd.length; i += 4) {
+        if (Math.abs(rd[i] - bgR) < 8 && Math.abs(rd[i + 1] - bgG) < 8 && Math.abs(rd[i + 2] - bgB) < 8) {
+          rd[i + 3] = 0;
+        }
+      }
+      const cleanOff = document.createElement("canvas");
+      cleanOff.width = sw;
+      cleanOff.height = sh;
+      cleanOff.getContext("2d").putImageData(region, 0, 0);
+
+      const tctx = targetCanvas.getContext("2d");
+      tctx.imageSmoothingEnabled = false;
+      tctx.drawImage(cleanOff, 0, 0, sw, sh, 0, 0, sw * scale, sh * scale);
+    }
+
+    function render() {
+      const q = document.getElementById("search").value.trim().toLowerCase();
+      const cat = document.getElementById("category").value;
+      const filtered = items.filter(it =>
+        (!cat || it.category === cat) &&
+        (it.name.toLowerCase().includes(q) || it.category.toLowerCase().includes(q))
+      );
+      document.getElementById("count").textContent = filtered.length;
+
+      const grid = document.getElementById("grid");
+      grid.innerHTML = "";
+
+      for (const it of filtered) {
+        const card = document.createElement("div");
+        card.className = "card";
+        card.title = "Klik untuk copy path";
+        card.onclick = () => navigator.clipboard?.writeText(it.path);
+
+        const preview = document.createElement("div");
+        preview.className = "preview";
+        const c = document.createElement("canvas");
+        preview.appendChild(c);
+
+        const img = new Image();
+        img.onload = () => extractFirstSprite(img, c);
+        img.src = it.path;
+
+        card.appendChild(preview);
+        card.insertAdjacentHTML("beforeend", `<div class="name">${it.name}</div><div class="meta">${it.category}</div>`);
+        grid.appendChild(card);
+      }
+    }
+
+    async function init() {
+      const res = await fetch("/api/characters");
+      items = (await res.json()) || [];
+      const cats = [...new Set(items.map(i => i.category))].sort();
+      const sel = document.getElementById("category");
+      cats.forEach(c => {
+        const opt = document.createElement("option");
+        opt.value = c;
+        opt.textContent = c;
+        sel.appendChild(opt);
+      });
+      render();
+    }
+
+    document.getElementById("search").addEventListener("input", render);
+    document.getElementById("category").addEventListener("change", render);
+    init();
+  </script>
+</body>
+</html>

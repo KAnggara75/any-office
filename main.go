@@ -9,6 +9,8 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"path/filepath"
+	"strings"
 	"time"
 )
 
@@ -52,6 +54,46 @@ func main() {
 			return
 		}
 		http.NotFound(w, r)
+	})
+
+	mux.Handle("/assets/gba/", http.StripPrefix("/assets/gba/", http.FileServer(http.Dir("assets/gba"))))
+
+	mux.HandleFunc("/character", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		if data, err := os.ReadFile("character.html"); err == nil {
+			_, _ = w.Write(data)
+			return
+		}
+		http.NotFound(w, r)
+	})
+
+	mux.HandleFunc("/api/characters", func(w http.ResponseWriter, r *http.Request) {
+		type charItem struct {
+			Category string `json:"category"`
+			Name     string `json:"name"`
+			Path     string `json:"path"`
+		}
+		var items []charItem
+		_ = filepath.WalkDir("assets/gba", func(p string, d os.DirEntry, err error) error {
+			if err != nil || d.IsDir() {
+				return nil
+			}
+			if strings.HasSuffix(strings.ToLower(d.Name()), ".png") {
+				rel, _ := filepath.Rel("assets/gba", p)
+				parts := strings.Split(filepath.ToSlash(rel), "/")
+				cat := "Other"
+				if len(parts) > 1 {
+					cat = parts[0]
+				}
+				items = append(items, charItem{
+					Category: cat,
+					Name:     strings.TrimSuffix(d.Name(), filepath.Ext(d.Name())),
+					Path:     "/assets/gba/" + filepath.ToSlash(rel),
+				})
+			}
+			return nil
+		})
+		writeJSON(w, http.StatusOK, items)
 	})
 
 	mux.HandleFunc("/api/reload", func(w http.ResponseWriter, r *http.Request) {

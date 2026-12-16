@@ -1,0 +1,359 @@
+{
+  "frames": {
+    "kid_idle_up_0": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 56
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 56
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 56
+      },
+      "duration": 150
+    },
+    "kid_idle_down_0": {
+      "frame": {
+        "x": 0,
+        "y": 56,
+        "w": 32,
+        "h": 56
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 56
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 56
+      },
+      "duration": 150
+    },
+    "kid_walk_up_0": {
+      "frame": {
+        "x": 0,
+        "y": 112,
+        "w": 32,
+        "h": 56
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 56
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 56
+      },
+      "duration": 100
+    },
+    "kid_walk_up_1": {
+      "frame": {
+        "x": 32,
+        "y": 112,
+        "w": 32,
+        "h": 56
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 56
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 56
+      },
+      "duration": 100
+    },
+    "kid_walk_up_2": {
+      "frame": {
+        "x": 64,
+        "y": 112,
+        "w": 32,
+        "h": 56
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 56
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 56
+      },
+      "duration": 100
+    },
+    "kid_walk_up_3": {
+      "frame": {
+        "x": 96,
+        "y": 112,
+        "w": 32,
+        "h": 56
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 56
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 56
+      },
+      "duration": 100
+    },
+    "kid_walk_up_4": {
+      "frame": {
+        "x": 128,
+        "y": 112,
+        "w": 32,
+        "h": 56
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 56
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 56
+      },
+      "duration": 100
+    },
+    "kid_walk_up_5": {
+      "frame": {
+        "x": 160,
+        "y": 112,
+        "w": 32,
+        "h": 56
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 56
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 56
+      },
+      "duration": 100
+    },
+    "kid_walk_down_0": {
+      "frame": {
+        "x": 0,
+        "y": 168,
+        "w": 32,
+        "h": 56
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 56
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 56
+      },
+      "duration": 100
+    },
+    "kid_walk_down_1": {
+      "frame": {
+        "x": 32,
+        "y": 168,
+        "w": 32,
+        "h": 56
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 56
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 56
+      },
+      "duration": 100
+    },
+    "kid_walk_down_2": {
+      "frame": {
+        "x": 64,
+        "y": 168,
+        "w": 32,
+        "h": 56
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 56
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 56
+      },
+      "duration": 100
+    },
+    "kid_walk_down_3": {
+      "frame": {
+        "x": 96,
+        "y": 168,
+        "w": 32,
+        "h": 56
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 56
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 56
+      },
+      "duration": 100
+    },
+    "kid_walk_down_4": {
+      "frame": {
+        "x": 128,
+        "y": 168,
+        "w": 32,
+        "h": 56
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 56
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 56
+      },
+      "duration": 100
+    },
+    "kid_walk_down_5": {
+      "frame": {
+        "x": 160,
+        "y": 168,
+        "w": 32,
+        "h": 56
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 56
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 56
+      },
+      "duration": 100
+    }
+  },
+  "animations": {
+    "idle_up": [
+      "kid_idle_up_0"
+    ],
+    "idle_down": [
+      "kid_idle_down_0"
+    ],
+    "walk_up": [
+      "kid_walk_up_0",
+      "kid_walk_up_1",
+      "kid_walk_up_2",
+      "kid_walk_up_3",
+      "kid_walk_up_4",
+      "kid_walk_up_5"
+    ],
+    "walk_down": [
+      "kid_walk_down_0",
+      "kid_walk_down_1",
+      "kid_walk_down_2",
+      "kid_walk_down_3",
+      "kid_walk_down_4",
+      "kid_walk_down_5"
+    ]
+  },
+  "meta": {
+    "app": "https://www.aseprite.org/",
+    "version": "1.3",
+    "image": "kid-1-clean.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 192,
+      "h": 224
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "idle_up",
+        "from": 0,
+        "to": 0,
+        "direction": "forward"
+      },
+      {
+        "name": "idle_down",
+        "from": 1,
+        "to": 1,
+        "direction": "forward"
+      },
+      {
+        "name": "walk_up",
+        "from": 2,
+        "to": 7,
+        "direction": "forward"
+      },
+      {
+        "name": "walk_down",
+        "from": 8,
+        "to": 13,
+        "direction": "forward"
+      }
+    ]
+  }
+}
