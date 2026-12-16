@@ -152,8 +152,8 @@
     const WALL_TEMPLATE = {
       top: { object: "wall", y: 0, xStart: 0, xEndOffset: 0, rotate: 0 },
       bottom: { object: "wall", yOffset: -2, xStart: 0, xEndOffset: 0, rotate: 0 },
-      left: { object: "wall", x: -1, yStart: 0, yEndOffset: -3, rotate: 90 },
-      right: { object: "wall", xOffset: 0, yStart: 0, yEndOffset: -3, rotate: -90 },
+      left: { object: "wall", x: -1, yStart: 2, yEndOffset: -3, rotate: -90 },
+      right: { object: "wall", xOffset: 0, yStart: 2, yEndOffset: -3, rotate: 90 },
     };
 
     function drawPerimeterWalls(cols, rows, tpl = WALL_TEMPLATE) {
@@ -306,11 +306,18 @@
       // Lantai penuh
       fillFloor(floorSelect.value, 0, 0, cols, rows);
 
+      // Doormat di E11
+      const doormatPos = parseCellRef("E11");
+      if (doormatPos) drawObject("doormat", doormatPos.x, doormatPos.y);
+
       // Dinding keliling dari template
       drawPerimeterWalls(cols, rows);
 
-      // Karpet di B2:J12
-      drawObjectRange("rug", "B2:J12");
+      // Dinding horizontal di baris 12 (y = 11), kolom E:F (x = 4..5) terbuka
+      for (let x = 1; x < cols - 1; x++) {
+        if (x >= 4 && x <= 5) continue;
+        drawObject("wall", x, 11);
+      }
 
       // Ruler & highlight koordinat (opsional)
       if (gridToggle.checked) {
