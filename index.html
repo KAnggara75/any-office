@@ -543,6 +543,8 @@
         const cbPos = parseCellRef(ref);
         if (cbPos) drawObject("chair_up_blue", cbPos.x, cbPos.y);
       }
+      const bbPos = parseCellRef("AL5");
+      if (bbPos) drawObject("beanbag_pink", bbPos.x, bbPos.y);
       const chairPos = parseCellRef("C6");
       if (chairPos) {
         const sp = sprites["man"];
@@ -565,19 +567,18 @@
       drawAnimatedSprite("man", manX, 17, 1);
       drawAnimatedSprite("women", womenX, 19, 1);
 
-      // anetta berjalan kiri -> kanan di baris 15
+      // anetta duduk di M8
       if (sprites["anetta"]) {
         const sp = sprites["anetta"];
-        const cols15 = Math.ceil((canvas.width || window.innerWidth) / STEP);
-        const gx = ((tick * 0.25) % (cols15 + 2)) - 1;
+        const m8Pos = parseCellRef("AL6");
         const keys = Object.keys(sp.frames);
-        let animKeys = keys.filter(k => k.includes("walk_down")).sort();
+        let animKeys = keys.filter(k => k.includes("sit")).sort();
         if (animKeys.length === 0) animKeys = [keys[0]];
-        const f = sp.frames[animKeys[tick % animKeys.length]]?.frame;
-        if (f) {
+        const f = sp.frames[animKeys[Math.floor(tick / 4) % animKeys.length]]?.frame;
+        if (f && m8Pos) {
           const targetH = Math.round(STEP * 2.2);
           const targetW = Math.round(targetH * (f.w / f.h));
-          ctx.drawImage(sp.sheet, f.x, f.y, f.w, f.h, gx * STEP + Math.round((STEP - targetW) / 2), 16 * STEP - targetH, targetW, targetH);
+          ctx.drawImage(sp.sheet, f.x, f.y, f.w, f.h, m8Pos.x * STEP + Math.round((STEP - targetW) / 2), (m8Pos.y + 1) * STEP - targetH, targetW, targetH);
         }
       }
 
@@ -619,19 +620,18 @@
         }
       }
 
-      // famaous berjalan kiri -> kanan di baris 20
+      // famaous berdiri di H6 (x = 7, y = 5) dengan animasi adjust_glasses
       if (sprites["famaous"]) {
         const sp = sprites["famaous"];
-        const cols20 = Math.ceil((canvas.width || window.innerWidth) / STEP);
-        const gx = ((tick * 0.25 + 18) % (cols20 + 2)) - 1;
+        const h6Pos = parseCellRef("H5");
         const keys = Object.keys(sp.frames);
-        let animKeys = keys.filter(k => k.includes("idle_down_right")).sort();
+        let animKeys = keys.filter(k => k.includes("adjust_glasses") || k.includes("idle_down_left")).sort();
         if (animKeys.length === 0) animKeys = [keys[0]];
-        const f = sp.frames[animKeys[tick % animKeys.length]]?.frame;
-        if (f) {
+        const f = sp.frames[animKeys[Math.floor(tick / 4) % animKeys.length]]?.frame;
+        if (f && h6Pos) {
           const targetH = Math.round(STEP * 2.2);
           const targetW = Math.round(targetH * (f.w / f.h));
-          ctx.drawImage(sp.sheet, f.x, f.y, f.w, f.h, gx * STEP + Math.round((STEP - targetW) / 2), 20 * STEP - targetH, targetW, targetH);
+          ctx.drawImage(sp.sheet, f.x, f.y, f.w, f.h, h6Pos.x * STEP + Math.round((STEP - targetW) / 2), (h6Pos.y + 1) * STEP - targetH, targetW, targetH);
         }
       }
 
