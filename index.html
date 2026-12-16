@@ -306,6 +306,9 @@
       // Lantai penuh
       fillFloor(floorSelect.value, 0, 0, cols, rows);
 
+      // Lantai pink di A1:J14 (x = 0..9, y = 0..13)
+      fillFloor("floor_pink", 0, 0, 10, 14);
+
       // Doormat di E11
       const doormatPos = parseCellRef("E11");
       if (doormatPos) drawObject("doormat", doormatPos.x, doormatPos.y);
@@ -328,6 +331,10 @@
         if (x >= 4 && x <= 5) continue;
         drawObject("wall", x, 11);
       }
+
+      // Pintu kaca di E12
+      const glassDoorPos = parseCellRef("E12");
+      if (glassDoorPos) drawObject("door_glass", glassDoorPos.x, glassDoorPos.y);
 
       // Ruler & highlight koordinat (opsional)
       if (gridToggle.checked) {
