@@ -161,9 +161,7 @@
     let manX = 46, manDir = -1;
     let womenX = 12, womenDir = 1;
     let naviX = 32, naviDir = -1;
-    const NEW_MODELS = [
-      "shiraizumi"
-    ];
+    const NEW_MODELS = [];
     let activeAgents24h = [];
     const AGENT_COLORS = ["#3b82f6", "#ec4899", "#8b5cf6", "#14b8a6", "#f97316", "#eab308"];
 
@@ -903,7 +901,7 @@
       if (naviX >= 46) { naviX = 46; naviDir = -1; }
       if (naviX <= 2) { naviX = 2; naviDir = 1; }
       render();
-    }, 120);
+    }, 240);
 
     // Auto-reload saat index.html berubah
     new EventSource("/api/reload").onmessage = (e) => {
