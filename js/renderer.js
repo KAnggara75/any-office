@@ -32,11 +32,13 @@ export function invalidateStaticLayer() {
 export function resizeCanvas() {
   const area = canvas.parentElement;
   if (!area) return;
-  if (canvas.width !== area.clientWidth || canvas.height !== area.clientHeight) {
-    canvas.width = area.clientWidth;
-    canvas.height = area.clientHeight;
-    staticCanvas.width = canvas.width;
-    staticCanvas.height = canvas.height;
+  const w = Math.max(area.clientWidth, 50 * STEP);
+  const h = Math.max(area.clientHeight, 33 * STEP);
+  if (canvas.width !== w || canvas.height !== h) {
+    canvas.width = w;
+    canvas.height = h;
+    staticCanvas.width = w;
+    staticCanvas.height = h;
     ctx.imageSmoothingEnabled = false;
     sctx.imageSmoothingEnabled = false;
     state.staticDirty = true;
@@ -132,8 +134,10 @@ function buildStaticLayer(cols, rows) {
   fillFloor(sctx, "floor_blue", 30, 3, 9, 10);
   fillFloor(sctx, "floor_wood", 40, 3, 9, 10);
 
-  const doormatPos = parseCellRef("E11");
-  if (doormatPos) drawObject(sctx, "doormat", doormatPos.x, doormatPos.y);
+  for (const ref of ["E14", "M14", "AF14", "AQ14"]) {
+    const doormatPos = parseCellRef(ref);
+    if (doormatPos) drawObject(sctx, "doormat", doormatPos.x, doormatPos.y);
+  }
 
   drawPerimeterWalls(sctx, cols, rows);
 
@@ -238,6 +242,26 @@ function getFramesMatching(sp, substr) {
   return sp.cache[substr];
 }
 
+function alignToDoorCenter(mx, my) {
+  const doorGroups = [
+    { xMin: 4, xMax: 5, center: 4.5, yMid: 13, halfSpan: 2.5 },
+    { xMin: 12, xMax: 13, center: 12.5, yMid: 13, halfSpan: 2.5 },
+    { xMin: 31, xMax: 32, center: 31.5, yMid: 13, halfSpan: 2.5 },
+    { xMin: 41, xMax: 42, center: 41.5, yMid: 13, halfSpan: 2.5 },
+    { xMin: 29, xMax: 30, center: 29.5, yMid: 30, halfSpan: 2 },
+  ];
+  for (const g of doorGroups) {
+    if (mx >= g.xMin - 0.1 && mx <= g.xMax + 0.1) {
+      const dist = Math.abs(my - g.yMid);
+      if (dist < g.halfSpan) {
+        const w = Math.min(1, (g.halfSpan - dist) / 1.2);
+        return mx + (g.center - mx) * w;
+      }
+    }
+  }
+  return mx;
+}
+
 function drawPathWalker(name, startRef, endRef, phaseOffset = 0, roundTrip = false, trackerKey = name) {
   const sp = state.sprites[name];
   if (!sp) return;
@@ -285,8 +309,9 @@ function drawPathWalker(name, startRef, endRef, phaseOffset = 0, roundTrip = fal
     }
   }
 
-  const mx = cur.x + (next.x - cur.x) * frac;
+  const rawMx = cur.x + (next.x - cur.x) * frac;
   const my = cur.y + (next.y - cur.y) * frac;
+  const mx = alignToDoorCenter(rawMx, my);
   state.walkerPosMap[trackerKey] = { x: mx, y: my };
 
   const nearby = findNearbyHorizontalModel(trackerKey, mx, my);
@@ -325,7 +350,7 @@ function drawAnimatedSprite(name, gx, gy, dir, label) {
   if (label) drawBubble(gx, gy, label);
 }
 
-function colLabel(idx) {
+export function colLabel(idx) {
   let label = "";
   let n = idx;
   while (n >= 0) {
@@ -409,7 +434,7 @@ export function render() {
   ctx.drawImage(staticCanvas, 0, 0);
 
   // Ambang bawah pintu (row 2) di bawah karakter
-  for (const [ref, range] of [["M12", null], ["AF12", null], ["E12", "E12:F14"], ["AD30", "AD30:AF31"], ["AP12", "AP12:AQ14"]]) {
+  for (const [ref, range] of [["M12", null], ["AF12", null], ["E12", "E13:F16"], ["AD30", "AD30:AF31"], ["AP12", "AP13:AQ16"]]) {
     if (range && !isWalkerNearDoor(range)) continue;
     const p = parseCellRef(ref);
     if (p) drawObjectRows(ctx, "doorway", p.x, p.y, 2, 2);
@@ -437,13 +462,32 @@ export function render() {
     if (chairPos) drawObject(ctx, "chair_up_blue", chairPos.x, chairPos.y);
   });
 
-  // Karakter utama di C6
-  const c6Pos = parseCellRef("C6");
-  if (c6Pos && state.sprites["man"]) {
+  // Karakter utama (dikendalikan WASD, posisi awal C6)
+  if (state.sprites["man"]) {
     const sp = state.sprites["man"];
-    const slowTick = Math.floor(state.tick / 5);
-    const f = (sp.frames["man_idle_up_0"] || Object.values(sp.frames)[0])?.frame;
-    drawSpriteByHeight(sp.sheet, f, c6Pos.x, c6Pos.y, slowTick % 2 === 0 ? 0 : -2);
+    const p = state.player;
+    const isMoving = Date.now() - p.lastMoveAt < 350;
+    const animPrefix = p.dir === "up"
+      ? (isMoving ? "man_walk_up" : "man_idle_up")
+      : (isMoving ? "man_walk_down" : "man_idle_down");
+    let animKeys = getFramesMatching(sp, animPrefix);
+    if (animKeys.length === 0) animKeys = [sp.keys[0]];
+    const frameKey = animKeys[(isMoving ? p.stepTick : 0) % animKeys.length];
+    const f = (sp.frames[frameKey] || Object.values(sp.frames)[0])?.frame;
+    if (f) {
+      const targetW = Math.round(CHAR_HEIGHT * (f.w / f.h));
+      const px = p.x * STEP + Math.round((STEP - targetW) / 2);
+      const py = (p.y + 1) * STEP - CHAR_HEIGHT;
+      ctx.save();
+      if (p.dir === "left") {
+        ctx.translate(px + targetW, py);
+        ctx.scale(-1, 1);
+        ctx.drawImage(sp.sheet, f.x, f.y, f.w, f.h, 0, 0, targetW, CHAR_HEIGHT);
+      } else {
+        ctx.drawImage(sp.sheet, f.x, f.y, f.w, f.h, px, py, targetW, CHAR_HEIGHT);
+      }
+      ctx.restore();
+    }
   }
 
   // Anetta duduk di AL6
@@ -572,9 +616,9 @@ export function render() {
   }
 
   for (const [ref, range, closedObj] of [
-    ["E12", "E12:F14", "door_glass"],
+    ["E12", "E13:F16", "door_glass"],
     ["AD30", "AD30:AF31", "door_glass"],
-    ["AP12", "AP12:AQ14", "door"],
+    ["AP12", "AP13:AQ16", "door"],
   ]) {
     const p = parseCellRef(ref);
     if (!p) continue;

@@ -124,8 +124,8 @@ export function isWalkerNearDoor(rangeExpr) {
   const a = parseCellRef(aRef);
   const b = parseCellRef(bRef || aRef);
   if (!a || !b) return false;
-  const x0 = Math.min(a.x, b.x) - 1, x1 = Math.max(a.x, b.x) + 1;
-  const y0 = Math.min(a.y, b.y) - 1, y1 = Math.max(a.y, b.y) + 1;
+  const x0 = Math.min(a.x, b.x) - 0.5, x1 = Math.max(a.x, b.x) + 0.5;
+  const y0 = Math.min(a.y, b.y) - 0.25, y1 = Math.max(a.y, b.y) + 0.25;
   return Object.entries(state.walkerPosMap).some(([name, p]) =>
     name !== "famaous" && name !== "anetta" &&
     p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1

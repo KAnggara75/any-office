@@ -9,7 +9,7 @@ export const SCALE = 2;
 export const STEP = TILE * SCALE; // 32px
 export const CHAR_HEIGHT = Math.round(STEP * 2.5);
 
-export const BLOCKED_WALLS = "K0:K14;AD0:AD14;AN0:AN14;A12:AX16";
+export const BLOCKED_WALLS = "A1:AX4;K0:K14;AD0:AD14;AN0:AN14;A13:AX16";
 export const DOOR_OPENINGS = "E12:F16;M12:N16;AF12:AG16;AP12:AQ16;AD30:AE31";
 
 export const WALL_TEMPLATE = {
@@ -62,6 +62,14 @@ export const state = {
   walkerPosMap: {
     famaous: { x: 7, y: 4 },
     anetta: { x: 37, y: 5 },
+    player: { x: 2, y: 5 },
+  },
+  player: {
+    x: 2,
+    y: 5,
+    dir: "up",
+    stepTick: 0,
+    lastMoveAt: 0,
   },
 };
 

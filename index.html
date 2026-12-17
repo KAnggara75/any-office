@@ -24,12 +24,10 @@
       min-width: 0;
       height: 100%;
       position: relative;
-      overflow: hidden;
+      overflow: auto;
     }
     canvas {
       display: block;
-      width: 100%;
-      height: 100%;
       image-rendering: pixelated;
       image-rendering: crisp-edges;
     }
@@ -44,6 +42,27 @@
       padding: 16px;
       gap: 16px;
       overflow-y: auto;
+    }
+    .side-panel.hidden {
+      display: none;
+    }
+    .show-panel-btn {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 20;
+      background: rgba(24, 22, 22, 0.9);
+      color: #fbbf24;
+      border: 1px solid #332e29;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: none;
+    }
+    .show-panel-btn.visible {
+      display: block;
     }
     .panel-header {
       display: flex;
@@ -102,13 +121,17 @@
 <body>
   <div class="layout">
     <div class="canvas-area">
+      <button id="showPanelBtn" class="show-panel-btn">Panel ←</button>
       <canvas id="officeCanvas"></canvas>
     </div>
 
-    <aside class="side-panel">
+    <aside class="side-panel" id="sidePanel">
       <div class="panel-header">
         <h2>Monitoring Panel</h2>
-        <a href="/library" style="color:#fbbf24;font-size:0.78rem;text-decoration:none;">Assets →</a>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <a href="/library" style="color:#fbbf24;font-size:0.78rem;text-decoration:none;">Assets →</a>
+          <button id="hidePanelBtn" style="background:#201d1d;color:#a39b91;border:1px solid #332e29;border-radius:6px;padding:3px 8px;font-size:0.74rem;cursor:pointer;">Hide</button>
+        </div>
       </div>
 
       <div class="panel-controls">
