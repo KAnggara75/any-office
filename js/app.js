@@ -439,6 +439,40 @@ function drawSpriteByHeight(sheet, f, gx, gy, targetH = CHAR_HEIGHT) {
   );
 }
 
+function drawPathWalker(name, startRef, endRef, label = "") {
+  const sp = sprites[name];
+  if (!sp) return;
+  const tripSeed = Math.floor((tick * 0.25) / 40);
+  const path = findPath(startRef, endRef, 55, 36, tripSeed);
+  if (path.length === 0) return;
+
+  const pos = (tick * 0.25) % (path.length + 6);
+  const idx = Math.min(Math.floor(pos), path.length - 1);
+  const nextIdx = Math.min(idx + 1, path.length - 1);
+  const frac = idx < path.length - 1 ? pos - Math.floor(pos) : 0;
+  const cur = path[idx];
+  const next = path[nextIdx];
+  const mx = cur.x + (next.x - cur.x) * frac;
+  const my = cur.y + (next.y - cur.y) * frac;
+
+  let dirKey = "idle_down_right";
+  if (idx < path.length - 1) {
+    if (next.y < cur.y) dirKey = "walk_up_right";
+    else if (next.y > cur.y) dirKey = "walk_down_right";
+    else if (next.x < cur.x) dirKey = "walk_down_left";
+    else dirKey = "walk_down_right";
+  }
+
+  const keys = Object.keys(sp.frames);
+  let animKeys = keys.filter(k => k.includes(dirKey)).sort();
+  if (animKeys.length === 0) animKeys = [keys[0]];
+  const f = sp.frames[animKeys[tick % animKeys.length]]?.frame;
+  if (f) {
+    drawSpriteByHeight(sp.sheet, f, mx, my);
+    if (label) drawBubble(mx, my, label);
+  }
+}
+
 function drawAnimatedSprite(name, gx, gy, dir, label) {
   const sp = sprites[name];
   if (!sp) return;
@@ -643,6 +677,9 @@ function render() {
     drawChessGrid(cols, rows);
   }
 
+  // chaud jalan dari P5 -> I5 menggunakan wayfinder
+  drawPathWalker("chaud", "P5", "I5", "chaud");
+
   // chaud berjalan kiri -> kanan di baris 18
   if (sprites["chaud"]) {
     const sp = sprites["chaud"];
@@ -709,39 +746,8 @@ function render() {
     }
   }
 
-  // mari masuk dari AD31 -> AK6 menggunakan BFS wayfinder (jalur sedikit random per perjalanan)
-  if (sprites["mari"]) {
-    const sp = sprites["mari"];
-    const tripSeed = Math.floor((tick * 0.25) / 40);
-    const path = findPath("AD31", "AK6", 55, 36, tripSeed);
-    if (path.length > 0) {
-      const pos = (tick * 0.25) % (path.length + 6);
-      const idx = Math.min(Math.floor(pos), path.length - 1);
-      const nextIdx = Math.min(idx + 1, path.length - 1);
-      const frac = idx < path.length - 1 ? pos - Math.floor(pos) : 0;
-      const cur = path[idx];
-      const next = path[nextIdx];
-      const mx = cur.x + (next.x - cur.x) * frac;
-      const my = cur.y + (next.y - cur.y) * frac;
-      let dirKey = "idle_down_right";
-      if (idx < path.length - 1) {
-        if (next.y < cur.y) dirKey = "walk_up_right";
-        else if (next.y > cur.y) dirKey = "walk_down_right";
-        else if (next.x < cur.x) dirKey = "walk_down_left";
-        else dirKey = "walk_down_right";
-      }
-      const keys = Object.keys(sp.frames);
-      let animKeys = keys.filter(k => k.includes(dirKey)).sort();
-      if (animKeys.length === 0) animKeys = [keys[0]];
-      const f = sp.frames[animKeys[tick % animKeys.length]]?.frame;
-      if (f) {
-        const targetH = CHAR_HEIGHT;
-        const targetW = Math.round(targetH * (f.w / f.h));
-        ctx.drawImage(sp.sheet, f.x, f.y, f.w, f.h, mx * STEP + Math.round((STEP - targetW) / 2), (my + 1) * STEP - targetH, targetW, targetH);
-        drawBubble(mx, my, "mari");
-      }
-    }
-  }
+  // mari masuk dari AD31 -> AK6 menggunakan BFS wayfinder
+  drawPathWalker("mari", "AD31", "AK6", "mari");
 
   // match berjalan kiri -> kanan di baris 24
   if (sprites["match"]) {
