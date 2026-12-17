@@ -18,6 +18,39 @@ let kidX = 0, kidDir = 1, kidHiddenUntil = 0;
 let manX = 46, manDir = -1;
 let womenX = 12, womenDir = 1;
 let naviX = 32, naviDir = -1;
+const BLOCKED_WALLS = "K0:K14;AD0:AD14;AN0:AN14;A12:AX14";
+const DOOR_OPENINGS = "E12:F14;M12:N14;AF12:AG14;AP12:AQ14;AD30:AE31";
+const blockedCells = new Set();
+
+function applyCellExpr(expr, fn) {
+  for (const part of expr.split(";")) {
+    const seg = part.trim();
+    if (!seg) continue;
+    if (seg.includes(":")) {
+      const [a, b] = seg.split(":").map(parseCellRef);
+      if (!a || !b) continue;
+      const x0 = Math.min(a.x, b.x), x1 = Math.max(a.x, b.x);
+      const y0 = Math.min(a.y, b.y), y1 = Math.max(a.y, b.y);
+      for (let y = y0; y <= y1; y++) {
+        for (let x = x0; x <= x1; x++) fn(`${x},${y}`);
+      }
+    } else {
+      const p = parseCellRef(seg);
+      if (p) fn(`${p.x},${p.y}`);
+    }
+  }
+}
+
+function initBlockedCells() {
+  blockedCells.clear();
+  applyCellExpr(BLOCKED_WALLS, (k) => blockedCells.add(k));
+  applyCellExpr(DOOR_OPENINGS, (k) => blockedCells.delete(k));
+}
+
+function isBlocked(gx, gy) {
+  return blockedCells.has(`${Math.round(gx)},${Math.round(gy)}`);
+}
+
 const AGENT_MODEL_POOL = [
   "navi", "man", "women", "anetta", "chaud", "cossak",
   "famaous", "haruka", "mari", "match", "saiko", "sanayama"
@@ -614,22 +647,22 @@ function render() {
     }
   }
 
-  // mari masuk dari AD31 (29,30) -> AD4 (29,3) -> AK4 (36,3)
+  // mari masuk dari AD31 (29,30) -> AD6 (29,5) -> AK6 (36,5)
   if (sprites["mari"]) {
     const sp = sprites["mari"];
-    const totalSteps = 27 + 7;
+    const totalSteps = 25 + 7;
     const prog = (tick * 0.25) % (totalSteps + 6);
     let mx = 29, my = 30, dirKey = "walk_up_right";
-    if (prog <= 27) {
+    if (prog <= 25) {
       my = 30 - prog;
       dirKey = "walk_up_right";
     } else if (prog <= totalSteps) {
-      my = 3;
-      mx = 29 + (prog - 27);
+      my = 5;
+      mx = 29 + (prog - 25);
       dirKey = "walk_down_right";
     } else {
       mx = 36;
-      my = 3;
+      my = 5;
       dirKey = "idle_down_right";
     }
     const keys = Object.keys(sp.frames);
@@ -954,6 +987,7 @@ canvas.addEventListener("click", async (e) => {
 });
 
 window.addEventListener("resize", render);
+initBlockedCells();
 init();
 fetchActiveAgents();
 setInterval(fetchActiveAgents, 3000);
