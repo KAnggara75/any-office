@@ -235,6 +235,16 @@ function drawObject(name, gx, gy) {
   }
 }
 
+function drawObjectRows(name, gx, gy, rStart, rEnd) {
+  const grid = atlas.objects[name];
+  if (!grid) return;
+  for (let r = rStart; r <= rEnd && r < grid.length; r++) {
+    for (let c = 0; c < grid[r].length; c++) {
+      drawTileId(grid[r][c], gx + c, gy + r);
+    }
+  }
+}
+
 function drawObjectRotated(name, gx, gy, deg) {
   const grid = atlas.objects[name];
   if (!grid) return;
@@ -493,34 +503,14 @@ function render() {
   const noticePos = parseCellRef("I2");
   if (noticePos) drawObject("notice", noticePos.x, noticePos.y);
 
-  // Dinding dalam 1x1 warna bata di K4:K12 & AD4:AD11 (di bawah dinding tengah)
-  ctx.save();
-  ctx.fillStyle = "#a14a3b";
-  ctx.strokeStyle = "#7c3327";
-  for (let y = 3; y <= 11; y++) {
-    ctx.fillRect(10 * STEP, y * STEP, STEP, STEP);
-    ctx.strokeRect(10 * STEP + 0.5, y * STEP + 0.5, STEP - 1, STEP - 1);
-  }
-  for (let y = 3; y <= 10; y++) {
-    ctx.fillRect(29 * STEP, y * STEP, STEP, STEP);
-    ctx.strokeRect(29 * STEP + 0.5, y * STEP + 0.5, STEP - 1, STEP - 1);
-    ctx.fillRect(39 * STEP, y * STEP, STEP, STEP);
-    ctx.strokeRect(39 * STEP + 0.5, y * STEP + 0.5, STEP - 1, STEP - 1);
-  }
-  ctx.restore();
 
 
-  // Pintu kaca di E12 & AD30, pintu terbuka di M12, AF12, AP12
-  const glassDoorPos = parseCellRef("E12");
-  if (glassDoorPos) drawObject("door_glass", glassDoorPos.x, glassDoorPos.y);
-  const doorwayPos = parseCellRef("AD30");
-  if (doorwayPos) drawObject("door_glass", doorwayPos.x, doorwayPos.y);
-  const l12Pos = parseCellRef("M12");
-  if (l12Pos) drawObject("doorway", l12Pos.x, l12Pos.y);
-  const af12Pos = parseCellRef("AF12");
-  if (af12Pos) drawObject("doorway", af12Pos.x, af12Pos.y);
-  const ap12Pos = parseCellRef("AP12");
-  if (ap12Pos) drawObject("door", ap12Pos.x, ap12Pos.y);
+
+  // Ambang bawah pintu (row 2) digambar di bawah karakter agar tidak terinjak
+  for (const ref of ["M12", "AF12"]) {
+    const p = parseCellRef(ref);
+    if (p) drawObjectRows("doorway", p.x, p.y, 2, 2);
+  }
 
   // Standing desk di B4 & bookshelf di L4
   const sdPos = parseCellRef("B4");
@@ -613,11 +603,39 @@ function render() {
   }
 
 
+  // Dinding dalam 1x1 warna bata di K4:K12 & AD4:AD11 (di bawah dinding tengah)
+  ctx.save();
+  ctx.fillStyle = "#a14a3b";
+  ctx.strokeStyle = "#7c3327";
+  for (let y = 3; y <= 11; y++) {
+    ctx.fillRect(10 * STEP, y * STEP, STEP, STEP);
+    ctx.strokeRect(10 * STEP + 0.5, y * STEP + 0.5, STEP - 1, STEP - 1);
+  }
+  for (let y = 3; y <= 10; y++) {
+    ctx.fillRect(29 * STEP, y * STEP, STEP, STEP);
+    ctx.strokeRect(29 * STEP + 0.5, y * STEP + 0.5, STEP - 1, STEP - 1);
+    ctx.fillRect(39 * STEP, y * STEP, STEP, STEP);
+    ctx.strokeRect(39 * STEP + 0.5, y * STEP + 0.5, STEP - 1, STEP - 1);
+  }
+  ctx.restore();
+
   // Dinding horizontal di baris 12 (y = 11), kolom E:F (4..5), M:N (12..13), AF:AG (31..32), AP:AQ (41..42) terbuka
   for (let x = 1; x < cols - 1; x++) {
     if ((x >= 4 && x <= 5) || (x >= 12 && x <= 13) || (x >= 31 && x <= 32) || (x >= 41 && x <= 42)) continue;
     drawObject("wall", x, 11);
   }
+
+  // Pintu kaca di E12 & AD30, bagian atas pintu terbuka (row 0..1) di M12 & AF12, pintu di AP12
+  const glassDoorPos = parseCellRef("E12");
+  if (glassDoorPos) drawObject("door_glass", glassDoorPos.x, glassDoorPos.y);
+  const doorwayPos = parseCellRef("AD30");
+  if (doorwayPos) drawObject("door_glass", doorwayPos.x, doorwayPos.y);
+  const l12Pos = parseCellRef("M12");
+  if (l12Pos) drawObjectRows("doorway", l12Pos.x, l12Pos.y, 0, 1);
+  const af12Pos = parseCellRef("AF12");
+  if (af12Pos) drawObjectRows("doorway", af12Pos.x, af12Pos.y, 0, 1);
+  const ap12Pos = parseCellRef("AP12");
+  if (ap12Pos) drawObject("door", ap12Pos.x, ap12Pos.y);
 
   // Ruler & highlight koordinat (opsional)
   if (gridToggle.checked) {
