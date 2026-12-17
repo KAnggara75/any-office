@@ -141,7 +141,11 @@ func reloadHandler(w http.ResponseWriter, r *http.Request) {
 
 	latestMod := func() time.Time {
 		var latest time.Time
-		for _, p := range []string{"index.html", "js/app.js"} {
+		files := []string{"index.html"}
+		if jsFiles, err := filepath.Glob("js/*.js"); err == nil {
+			files = append(files, jsFiles...)
+		}
+		for _, p := range files {
 			if info, err := os.Stat(p); err == nil && info.ModTime().After(latest) {
 				latest = info.ModTime()
 			}
