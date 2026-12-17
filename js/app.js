@@ -451,6 +451,8 @@ function drawSpriteByHeight(sheet, f, gx, gy, targetH = CHAR_HEIGHT) {
   );
 }
 
+const walkerPosMap = {};
+
 function drawPathWalker(name, startRef, endRef, label = "", phaseOffset = 0) {
   const sp = sprites[name];
   if (!sp) return;
@@ -467,6 +469,7 @@ function drawPathWalker(name, startRef, endRef, label = "", phaseOffset = 0) {
   const next = path[nextIdx];
   const mx = cur.x + (next.x - cur.x) * frac;
   const my = cur.y + (next.y - cur.y) * frac;
+  walkerPosMap[name] = { x: mx, y: my };
 
   let dirKey = "idle_down_right";
   if (idx < path.length - 1) {
@@ -729,12 +732,16 @@ function render() {
     }
   }
 
-  // famaous berdiri di H6 (x = 7, y = 5) dengan animasi adjust_glasses
+  // famaous berdiri di H5 (x = 7, y = 4), menoleh ke I5 (kanan) atau G5 (kiri) jika ada model di sana
   if (sprites["famaous"]) {
     const sp = sprites["famaous"];
     const h6Pos = parseCellRef("H5");
     const keys = Object.keys(sp.frames);
+    const nearI5 = Object.values(walkerPosMap).some(p => p.x >= 7.5 && p.x <= 9.5 && Math.abs(p.y - 4) <= 1.5);
+    const nearG5 = Object.values(walkerPosMap).some(p => p.x >= 5 && p.x <= 6.8 && Math.abs(p.y - 4) <= 1.5);
     let animKeys = keys.filter(k => k.includes("adjust_glasses") || k.includes("idle_down_left")).sort();
+    if (nearI5) animKeys = keys.filter(k => k.includes("idle_down_left")).sort();
+    else if (nearG5) animKeys = keys.filter(k => k.includes("idle_down_right")).sort();
     if (animKeys.length === 0) animKeys = [keys[0]];
     const f = sp.frames[animKeys[Math.floor(tick / 4) % animKeys.length]]?.frame;
     if (f && h6Pos) {
