@@ -451,28 +451,85 @@ function drawSpriteByHeight(sheet, f, gx, gy, targetH = CHAR_HEIGHT) {
   );
 }
 
-const walkerPosMap = {};
+const walkerPosMap = {
+  famaous: { x: 7, y: 4 },
+  anetta: { x: 37, y: 5 },
+};
 
-function drawPathWalker(name, startRef, endRef, label = "", phaseOffset = 0) {
+function findNearbyHorizontalModel(selfName, gx, gy) {
+  for (const [name, p] of Object.entries(walkerPosMap)) {
+    if (name === selfName) continue;
+    if (Math.abs(p.y - gy) <= 0.5 && Math.abs(p.x - gx) <= 2) return p;
+  }
+  return null;
+}
+
+function isWalkerNearDoor(ref) {
+  const d = parseCellRef(ref);
+  if (!d) return false;
+  return Object.entries(walkerPosMap).some(([name, p]) =>
+    name !== "famaous" && name !== "anetta" &&
+    p.x >= d.x - 1 && p.x <= d.x + 2 &&
+    p.y >= d.y - 1 && p.y <= d.y + 3
+  );
+}
+
+function drawPathWalker(name, startRef, endRef, label = "", phaseOffset = 0, roundTrip = false) {
   const sp = sprites[name];
   if (!sp) return;
   const t = tick + phaseOffset;
   const tripSeed = Math.floor((t * 0.25) / 40) + phaseOffset;
-  const path = findPath(startRef, endRef, 55, 36, tripSeed);
-  if (path.length === 0) return;
+  const goPath = findPath(startRef, endRef, 55, 36, tripSeed);
+  if (goPath.length === 0) return;
 
-  const pos = (t * 0.25) % (path.length + 6);
-  const idx = Math.min(Math.floor(pos), path.length - 1);
-  const nextIdx = Math.min(idx + 1, path.length - 1);
-  const frac = idx < path.length - 1 ? pos - Math.floor(pos) : 0;
-  const cur = path[idx];
-  const next = path[nextIdx];
+  let cur, next, frac, isIdle = false;
+  if (!roundTrip) {
+    const pos = (t * 0.25) % (goPath.length + 6);
+    const idx = Math.min(Math.floor(pos), goPath.length - 1);
+    const nextIdx = Math.min(idx + 1, goPath.length - 1);
+    frac = idx < goPath.length - 1 ? pos - Math.floor(pos) : 0;
+    cur = goPath[idx];
+    next = goPath[nextIdx];
+    isIdle = idx >= goPath.length - 1;
+  } else {
+    const retPath = [...goPath].reverse();
+    const goTicks = (goPath.length - 1) / 0.25;
+    const pauseTicks = 21; // ~5 detik (21 * 240ms)
+    const retTicks = (retPath.length - 1) / (0.25 * 1.5);
+    const cycle = goTicks + pauseTicks + retTicks + pauseTicks;
+    const ct = t % cycle;
+    if (ct < goTicks) {
+      const pos = ct * 0.25;
+      const idx = Math.floor(pos);
+      frac = pos - idx;
+      cur = goPath[idx];
+      next = goPath[Math.min(idx + 1, goPath.length - 1)];
+    } else if (ct < goTicks + pauseTicks) {
+      cur = next = goPath[goPath.length - 1];
+      frac = 0;
+      isIdle = true;
+    } else if (ct < goTicks + pauseTicks + retTicks) {
+      const pos = (ct - goTicks - pauseTicks) * (0.25 * 1.5);
+      const idx = Math.floor(pos);
+      frac = pos - idx;
+      cur = retPath[idx];
+      next = retPath[Math.min(idx + 1, retPath.length - 1)];
+    } else {
+      cur = next = retPath[retPath.length - 1];
+      frac = 0;
+      isIdle = true;
+    }
+  }
+
   const mx = cur.x + (next.x - cur.x) * frac;
   const my = cur.y + (next.y - cur.y) * frac;
   walkerPosMap[name] = { x: mx, y: my };
 
+  const nearby = findNearbyHorizontalModel(name, mx, my);
   let dirKey = "idle_down_right";
-  if (idx < path.length - 1) {
+  if (isIdle && nearby) {
+    dirKey = nearby.x < mx ? "idle_down_left" : "idle_down_right";
+  } else if (!isIdle) {
     if (next.y < cur.y) dirKey = "walk_up_right";
     else if (next.y > cur.y) dirKey = "walk_down_right";
     else if (next.x < cur.x) dirKey = "walk_down_left";
@@ -485,7 +542,7 @@ function drawPathWalker(name, startRef, endRef, label = "", phaseOffset = 0) {
   const f = sp.frames[animKeys[tick % animKeys.length]]?.frame;
   if (f) {
     drawSpriteByHeight(sp.sheet, f, mx, my);
-    if (label) drawBubble(mx, my, label);
+    if (nearby) drawBubble(mx, my, "....?");
   }
 }
 
@@ -557,7 +614,8 @@ function render() {
 
 
   // Ambang bawah pintu (row 2) digambar di bawah karakter agar tidak terinjak
-  for (const ref of ["M12", "AF12"]) {
+  for (const ref of ["M12", "AF12", "E12", "AD30", "AP12"]) {
+    if ((ref === "E12" || ref === "AD30" || ref === "AP12") && !isWalkerNearDoor(ref)) continue;
     const p = parseCellRef(ref);
     if (p) drawObjectRows("doorway", p.x, p.y, 2, 2);
   }
@@ -678,16 +736,17 @@ function render() {
   }
 
   // Pintu kaca di E12 & AD30, bagian atas pintu terbuka (row 0..1) di M12 & AF12, pintu di AP12
-  const glassDoorPos = parseCellRef("E12");
-  if (glassDoorPos) drawObject("door_glass", glassDoorPos.x, glassDoorPos.y);
-  const doorwayPos = parseCellRef("AD30");
-  if (doorwayPos) drawObject("door_glass", doorwayPos.x, doorwayPos.y);
+  // Otomatis berubah menjadi doorway jika ada objek yang melewatinya
+  for (const [ref, closedObj] of [["E12", "door_glass"], ["AD30", "door_glass"], ["AP12", "door"]]) {
+    const p = parseCellRef(ref);
+    if (!p) continue;
+    if (isWalkerNearDoor(ref)) drawObjectRows("doorway", p.x, p.y, 0, 1);
+    else drawObject(closedObj, p.x, p.y);
+  }
   const l12Pos = parseCellRef("M12");
   if (l12Pos) drawObjectRows("doorway", l12Pos.x, l12Pos.y, 0, 1);
   const af12Pos = parseCellRef("AF12");
   if (af12Pos) drawObjectRows("doorway", af12Pos.x, af12Pos.y, 0, 1);
-  const ap12Pos = parseCellRef("AP12");
-  if (ap12Pos) drawObject("door", ap12Pos.x, ap12Pos.y);
 
   // Ruler & highlight koordinat (opsional)
   if (gridToggle.checked) {
@@ -695,8 +754,8 @@ function render() {
     drawChessGrid(cols, rows);
   }
 
-  // chaud jalan dari P5 -> I5 menggunakan wayfinder
-  drawPathWalker("chaud", "P5", "I5", "chaud");
+  // chaud jalan pulang-pergi P5 <-> I5 (pulang 1.5x lebih cepat)
+  drawPathWalker("chaud", "P5", "I5", "chaud", 0, true);
 
   // chaud berjalan kiri -> kanan di baris 18
   if (sprites["chaud"]) {
@@ -745,9 +804,10 @@ function render() {
     if (animKeys.length === 0) animKeys = [keys[0]];
     const f = sp.frames[animKeys[Math.floor(tick / 4) % animKeys.length]]?.frame;
     if (f && h6Pos) {
-      const targetH = CHAR_HEIGHT;
-      const targetW = Math.round(targetH * (f.w / f.h));
-      ctx.drawImage(sp.sheet, f.x, f.y, f.w, f.h, h6Pos.x * STEP + Math.round((STEP - targetW) / 2), (h6Pos.y + 1) * STEP - targetH, targetW, targetH);
+      drawSpriteByHeight(sp.sheet, f, h6Pos.x, h6Pos.y);
+      if (nearI5 || nearG5 || findNearbyHorizontalModel("famaous", h6Pos.x, h6Pos.y)) {
+        drawBubble(h6Pos.x, h6Pos.y, "....?");
+      }
     }
   }
 
