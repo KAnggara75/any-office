@@ -45,6 +45,18 @@ function initBlockedCells() {
   blockedCells.clear();
   applyCellExpr(BLOCKED_WALLS, (k) => blockedCells.add(k));
   applyCellExpr(DOOR_OPENINGS, (k) => blockedCells.delete(k));
+  for (const ws of WORKSTATIONS) {
+    const d = parseCellRef(ws.desk);
+    if (d) {
+      for (let dy = 0; dy < 2; dy++) {
+        for (let dx = 0; dx < 3; dx++) blockedCells.add(`${d.x + dx},${d.y + dy}`);
+      }
+    }
+    const c = parseCellRef(ws.chair);
+    if (c) blockedCells.add(`${c.x},${c.y}`);
+    const s = parseCellRef(ws.seat);
+    if (s) blockedCells.add(`${s.x},${s.y}`);
+  }
 }
 
 function isBlocked(gx, gy) {
@@ -439,14 +451,15 @@ function drawSpriteByHeight(sheet, f, gx, gy, targetH = CHAR_HEIGHT) {
   );
 }
 
-function drawPathWalker(name, startRef, endRef, label = "") {
+function drawPathWalker(name, startRef, endRef, label = "", phaseOffset = 0) {
   const sp = sprites[name];
   if (!sp) return;
-  const tripSeed = Math.floor((tick * 0.25) / 40);
+  const t = tick + phaseOffset;
+  const tripSeed = Math.floor((t * 0.25) / 40) + phaseOffset;
   const path = findPath(startRef, endRef, 55, 36, tripSeed);
   if (path.length === 0) return;
 
-  const pos = (tick * 0.25) % (path.length + 6);
+  const pos = (t * 0.25) % (path.length + 6);
   const idx = Math.min(Math.floor(pos), path.length - 1);
   const nextIdx = Math.min(idx + 1, path.length - 1);
   const frac = idx < path.length - 1 ? pos - Math.floor(pos) : 0;
@@ -618,26 +631,17 @@ function render() {
   if (Date.now() >= kidHiddenUntil) {
     drawAnimatedSprite("kid", kidX, 17, 1, "kid");
   }
-  drawAnimatedSprite("man", manX, 17, 1, "man");
-  drawAnimatedSprite("women", womenX, 19, 1, "women");
+  drawPathWalker("man", "A18", "AW24", "man", 10);
+  drawPathWalker("women", "A18", "AU20", "women", 25);
+  drawPathWalker("chaud", "A18", "AX26", "chaud", 40);
+  drawPathWalker("cossak", "A18", "AL28", "cossak", 55);
+  drawPathWalker("haruka", "A18", "AN22", "haruka", 70);
+  drawPathWalker("mari", "AD31", "AK6", "mari", 0);
+  drawPathWalker("match", "A18", "AP25", "match", 85);
+  drawPathWalker("saiko", "A18", "AJ27", "saiko", 100);
+  drawPathWalker("sanayama", "A18", "AT29", "sanayama", 115);
 
-  // anetta duduk di M8
-  if (sprites["anetta"]) {
-    const sp = sprites["anetta"];
-    const m8Pos = parseCellRef("AL6");
-    const keys = Object.keys(sp.frames);
-    let animKeys = keys.filter(k => k.includes("sit")).sort();
-    if (animKeys.length === 0) animKeys = [keys[0]];
-    const f = sp.frames[animKeys[Math.floor(tick / 4) % animKeys.length]]?.frame;
-    if (f && m8Pos) {
-      const targetH = CHAR_HEIGHT;
-      const targetW = Math.round(targetH * (f.w / f.h));
-      ctx.drawImage(sp.sheet, f.x, f.y, f.w, f.h, m8Pos.x * STEP + Math.round((STEP - targetW) / 2), (m8Pos.y + 1) * STEP - targetH, targetW, targetH);
-    }
-  }
-
-
-  // Dinding dalam 1x1 warna bata di K4:K12 & AD4:AD11 (di bawah dinding tengah)
+  // Dinding dalam 1x1 warna bata di K4:K12, AD4:AD11 & AN4:AN11
   ctx.save();
   ctx.fillStyle = "#a14a3b";
   ctx.strokeStyle = "#7c3327";
@@ -692,8 +696,8 @@ function render() {
     if (f) {
       const targetH = CHAR_HEIGHT;
       const targetW = Math.round(targetH * (f.w / f.h));
-      ctx.drawImage(sp.sheet, f.x, f.y, f.w, f.h, gx * STEP + Math.round((STEP - targetW) / 2), 17 * STEP - targetH, targetW, targetH);
-          drawBubble(gx, 16, "chaud");
+      ctx.drawImage(sp.sheet, f.x, f.y, f.w, f.h, gx * STEP + Math.round((STEP - targetW) / 2), 18 * STEP - targetH, targetW, targetH);
+          drawBubble(gx, 17, "chaud");
     }
   }
 
@@ -741,8 +745,8 @@ function render() {
     if (f) {
       const targetH = CHAR_HEIGHT;
       const targetW = Math.round(targetH * (f.w / f.h));
-      ctx.drawImage(sp.sheet, f.x, f.y, f.w, f.h, gx * STEP + Math.round((STEP - targetW) / 2), 21 * STEP - targetH, targetW, targetH);
-          drawBubble(gx, 20, "haruka");
+      ctx.drawImage(sp.sheet, f.x, f.y, f.w, f.h, gx * STEP + Math.round((STEP - targetW) / 2), 18 * STEP - targetH, targetW, targetH);
+          drawBubble(gx, 17, "haruka");
     }
   }
 
@@ -761,8 +765,8 @@ function render() {
     if (f) {
       const targetH = CHAR_HEIGHT;
       const targetW = Math.round(targetH * (f.w / f.h));
-      ctx.drawImage(sp.sheet, f.x, f.y, f.w, f.h, gx * STEP + Math.round((STEP - targetW) / 2), 24 * STEP - targetH, targetW, targetH);
-          drawBubble(gx, 23, "match");
+      ctx.drawImage(sp.sheet, f.x, f.y, f.w, f.h, gx * STEP + Math.round((STEP - targetW) / 2), 18 * STEP - targetH, targetW, targetH);
+          drawBubble(gx, 17, "match");
     }
   }
 
@@ -778,8 +782,8 @@ function render() {
     if (f) {
       const targetH = CHAR_HEIGHT;
       const targetW = Math.round(targetH * (f.w / f.h));
-      ctx.drawImage(sp.sheet, f.x, f.y, f.w, f.h, gx * STEP + Math.round((STEP - targetW) / 2), 26 * STEP - targetH, targetW, targetH);
-          drawBubble(gx, 25, "saiko");
+      ctx.drawImage(sp.sheet, f.x, f.y, f.w, f.h, gx * STEP + Math.round((STEP - targetW) / 2), 18 * STEP - targetH, targetW, targetH);
+          drawBubble(gx, 17, "saiko");
     }
   }
 
@@ -795,8 +799,8 @@ function render() {
     if (f) {
       const targetH = CHAR_HEIGHT;
       const targetW = Math.round(targetH * (f.w / f.h));
-      ctx.drawImage(sp.sheet, f.x, f.y, f.w, f.h, gx * STEP + Math.round((STEP - targetW) / 2), 27 * STEP - targetH, targetW, targetH);
-          drawBubble(gx, 26, "sanayama");
+      ctx.drawImage(sp.sheet, f.x, f.y, f.w, f.h, gx * STEP + Math.round((STEP - targetW) / 2), 18 * STEP - targetH, targetW, targetH);
+          drawBubble(gx, 17, "sanayama");
     }
   }
 
