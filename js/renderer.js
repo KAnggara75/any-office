@@ -32,7 +32,7 @@ export function invalidateStaticLayer() {
 export function resizeCanvas() {
   const area = canvas.parentElement;
   if (!area) return;
-  const w = Math.max(area.clientWidth, 50 * STEP);
+  const w = Math.max(area.clientWidth, 60 * STEP);
   const h = Math.max(area.clientHeight, 33 * STEP);
   if (canvas.width !== w || canvas.height !== h) {
     canvas.width = w;
@@ -132,9 +132,10 @@ function buildStaticLayer(cols, rows) {
   fillFloor(sctx, "floor_pink", 0, 0, 10, 14);
   fillFloor(sctx, "floor_sage", 11, 3, 18, 10);
   fillFloor(sctx, "floor_blue", 30, 3, 9, 10);
-  fillFloor(sctx, "floor_wood", 40, 3, 9, 10);
+  // Lantai wood di AO3:BG13 (x = 40..58, y = 2..12)
+  fillFloor(sctx, "floor_wood", 40, 2, 19, 11);
 
-  for (const ref of ["E14", "M14", "AF14", "AQ14"]) {
+  for (const ref of ["E14", "M14", "AF14", "AP14"]) {
     const doormatPos = parseCellRef(ref);
     if (doormatPos) drawObject(sctx, "doormat", doormatPos.x, doormatPos.y);
   }
@@ -165,10 +166,16 @@ function buildStaticLayer(cols, rows) {
     ["fridge", "AJ3"],
     ["cooler", "AK3"],
     ["recycle", "AM4"],
-    ["rack_off", "AO3"],
   ]) {
     const p = parseCellRef(ref);
     if (p) drawObject(sctx, obj, p.x, p.y);
+  }
+  const netStart = parseCellRef("BA3");
+  const netEnd = parseCellRef("BG3");
+  if (netStart && netEnd) {
+    for (let x = netStart.x; x <= netEnd.x; x++) {
+      drawObject(sctx, "netcab", x, netStart.y);
+    }
   }
 
   const sofaPos = parseCellRef("K8");
@@ -461,6 +468,18 @@ export function render() {
     const chairPos = parseCellRef(ws.chair);
     if (chairPos) drawObject(ctx, "chair_up_blue", chairPos.x, chairPos.y);
   });
+
+  // Animasi server rack (rack_on / rack_off) secara acak di AO3:AZ3
+  const rackStart = parseCellRef("AO3");
+  const rackEnd = parseCellRef("AZ3");
+  if (rackStart && rackEnd) {
+    const phase = Math.floor(state.tick / 3);
+    for (let x = rackStart.x; x <= rackEnd.x; x++) {
+      const hash = ((phase * 2654435761) ^ (x * 2246822519)) >>> 0;
+      const obj = (hash % 100) < 55 ? "rack_on" : "rack_off";
+      drawObject(ctx, obj, x, rackStart.y);
+    }
+  }
 
   // Karakter utama (dikendalikan WASD, posisi awal C6)
   if (state.sprites["man"]) {

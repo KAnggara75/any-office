@@ -96,7 +96,7 @@ window.addEventListener("keydown", (e) => {
 async function init() {
   initBlockedCells();
   resizeCanvas();
-  bindAgentUI(canvas);
+  bindAgentUI(canvas, () => setPanelHidden(true));
 
   const res = await fetch("/assets/atlas.json");
   state.atlas = await res.json();

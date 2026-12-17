@@ -39,6 +39,10 @@ func NewMux(lsAddr, csrfToken string) http.Handler {
 	mux.Handle("/js/", http.StripPrefix("/js/", http.FileServer(http.Dir("js"))))
 	mux.HandleFunc("/assets/atlas.png", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "image/png")
+		if data, err := os.ReadFile("assets/scandi-wood/build/atlas.png"); err == nil {
+			_, _ = w.Write(data)
+			return
+		}
 		_, _ = w.Write(office.AtlasPNG)
 	})
 	mux.HandleFunc("/assets/atlas.json", func(w http.ResponseWriter, r *http.Request) {

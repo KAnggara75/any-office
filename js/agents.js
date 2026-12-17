@@ -116,7 +116,7 @@ export async function fetchActiveAgents() {
   }
 }
 
-export function bindAgentUI(canvas) {
+export function bindAgentUI(canvas, onEmptyCanvasClick) {
   const listEl = document.getElementById("agentList");
 
   listEl.addEventListener("change", (e) => {
@@ -145,7 +145,10 @@ export function bindAgentUI(canvas) {
     const mx = (e.clientX - rect.left) * (canvas.width / rect.width);
     const my = (e.clientY - rect.top) * (canvas.height / rect.height);
     const hit = state.deskHitboxes.find(b => mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h);
-    if (!hit) return;
+    if (!hit) {
+      if (onEmptyCanvasClick) onEmptyCanvasClick();
+      return;
+    }
 
     const box = document.getElementById("lastEntryBox");
     const contentEl = document.getElementById("lastEntryContent");

@@ -59,7 +59,12 @@ export function initBlockedCells() {
   }
 }
 
+const BLOCKED_HALF_X = [3.5, 11.5, 30.5, 40.4, 40.5];
+
 export function isBlocked(gx, gy) {
+  if (gy >= 11 && gy <= 15.5 && BLOCKED_HALF_X.some(bx => Math.abs(gx - bx) < 0.2)) {
+    return true;
+  }
   return blockedCells.has(`${Math.round(gx)},${Math.round(gy)}`);
 }
 
