@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+
+	"antigravity-monitor/internal/local"
 )
 
 // ConversationHandler proxies POST requests to the local Antigravity ConversationService.
@@ -16,6 +18,10 @@ func ConversationHandler(client *http.Client, lsAddr, csrfToken, method string) 
 			return
 		}
 		if lsAddr == "" || csrfToken == "" {
+			if method == "ListConversations" {
+				WriteJSON(w, http.StatusOK, local.ListConversations())
+				return
+			}
 			WriteJSON(w, http.StatusInternalServerError, map[string]string{
 				"error": "ANTIGRAVITY_LS_ADDRESS or ANTIGRAVITY_CSRF_TOKEN not set in environment",
 			})
@@ -43,6 +49,10 @@ func ConversationHandler(client *http.Client, lsAddr, csrfToken, method string) 
 
 		resp, err := client.Do(req)
 		if err != nil {
+			if method == "ListConversations" {
+				WriteJSON(w, http.StatusOK, local.ListConversations())
+				return
+			}
 			WriteJSON(w, http.StatusBadGateway, map[string]string{"error": err.Error()})
 			return
 		}
