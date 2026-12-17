@@ -51,7 +51,7 @@ function isBlocked(gx, gy) {
   return blockedCells.has(`${Math.round(gx)},${Math.round(gy)}`);
 }
 
-function findPath(startRef, endRef, maxCols = 55, maxRows = 36) {
+function findPath(startRef, endRef, maxCols = 55, maxRows = 36, seed = 0) {
   const s = typeof startRef === "string" ? parseCellRef(startRef) : startRef;
   const e = typeof endRef === "string" ? parseCellRef(endRef) : endRef;
   if (!s || !e) return [];
@@ -59,7 +59,8 @@ function findPath(startRef, endRef, maxCols = 55, maxRows = 36) {
   const key = (x, y) => `${x},${y}`;
   const queue = [[s.x, s.y]];
   const parent = new Map([[key(s.x, s.y), null]]);
-  const dirs = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+  const baseDirs = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+  let rng = (seed * 9301 + 49297) % 233280;
 
   while (queue.length > 0) {
     const [cx, cy] = queue.shift();
@@ -72,6 +73,12 @@ function findPath(startRef, endRef, maxCols = 55, maxRows = 36) {
         cur = parent.get(cur);
       }
       return path;
+    }
+    const dirs = [...baseDirs];
+    for (let i = dirs.length - 1; i > 0; i--) {
+      rng = (rng * 9301 + 49297) % 233280;
+      const j = rng % (i + 1);
+      [dirs[i], dirs[j]] = [dirs[j], dirs[i]];
     }
     for (const [dx, dy] of dirs) {
       const nx = cx + dx, ny = cy + dy;
@@ -684,10 +691,11 @@ function render() {
     }
   }
 
-  // mari masuk dari AD31 -> AK6 menggunakan BFS wayfinder (menghindari BLOCKED_WALLS)
+  // mari masuk dari AD31 -> AK6 menggunakan BFS wayfinder (jalur sedikit random per perjalanan)
   if (sprites["mari"]) {
     const sp = sprites["mari"];
-    const path = findPath("AD31", "AK6");
+    const tripSeed = Math.floor((tick * 0.25) / 40);
+    const path = findPath("AD31", "AK6", 55, 36, tripSeed);
     if (path.length > 0) {
       const pos = (tick * 0.25) % (path.length + 6);
       const idx = Math.min(Math.floor(pos), path.length - 1);
