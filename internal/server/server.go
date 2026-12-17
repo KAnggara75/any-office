@@ -139,11 +139,17 @@ func reloadHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var lastMod time.Time
-	if info, err := os.Stat("index.html"); err == nil {
-		lastMod = info.ModTime()
+	latestMod := func() time.Time {
+		var latest time.Time
+		for _, p := range []string{"index.html", "js/app.js"} {
+			if info, err := os.Stat(p); err == nil && info.ModTime().After(latest) {
+				latest = info.ModTime()
+			}
+		}
+		return latest
 	}
 
+	lastMod := latestMod()
 	ticker := time.NewTicker(500 * time.Millisecond)
 	defer ticker.Stop()
 
@@ -152,8 +158,8 @@ func reloadHandler(w http.ResponseWriter, r *http.Request) {
 		case <-r.Context().Done():
 			return
 		case <-ticker.C:
-			if info, err := os.Stat("index.html"); err == nil && info.ModTime().After(lastMod) {
-				lastMod = info.ModTime()
+			if cur := latestMod(); cur.After(lastMod) {
+				lastMod = cur
 				_, _ = fmt.Fprintf(w, "data: reload\n\n")
 				flusher.Flush()
 			}

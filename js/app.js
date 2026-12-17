@@ -404,9 +404,13 @@
       // Dinding keliling dari template
       drawPerimeterWalls(cols, rows);
 
-      // Jendela di C1
+      // Jendela di C1, AO0, AQ0
       const winPos = parseCellRef("C1");
       if (winPos) drawObject("window", winPos.x, winPos.y);
+      for (const ref of ["AO1", "AQ1"]) {
+        const wPos = parseCellRef(ref);
+        if (wPos) drawObject("window", wPos.x, wPos.y);
+      }
 
       // Whiteboard di F2 & Notice di I2
       const wbPos = parseCellRef("F2");
@@ -487,6 +491,19 @@
       if (sofaPos) drawObjectRotated("sofa", sofaPos.x, sofaPos.y, -90);
       const bbPos = parseCellRef("AL5");
       if (bbPos) drawObject("beanbag_pink", bbPos.x, bbPos.y);
+      for (const [obj, ref] of [
+        ["counter_l", "AO3"],
+        ["counter", "AP3"],
+        ["counter_coffee", "AQ3"],
+        ["counter_micro", "AR3"],
+        ["counter_mugs", "AS3"],
+        ["counter_r", "AT3"],
+        ["bin", "AU4"],
+        ["recycle", "AV4"],
+      ]) {
+        const cPos = parseCellRef(ref);
+        if (cPos) drawObject(obj, cPos.x, cPos.y);
+      }
       const chairPos = parseCellRef("C6");
       if (chairPos) {
         const sp = sprites["man"];
