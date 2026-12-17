@@ -631,6 +631,17 @@ function render() {
   if (Date.now() >= kidHiddenUntil) {
     drawAnimatedSprite("kid", kidX, 17, 1, "kid");
   }
+  // anetta duduk di AL6
+  if (sprites["anetta"]) {
+    const sp = sprites["anetta"];
+    const al6Pos = parseCellRef("AL6");
+    const keys = Object.keys(sp.frames);
+    let animKeys = keys.filter(k => k.includes("sit")).sort();
+    if (animKeys.length === 0) animKeys = [keys[0]];
+    const f = sp.frames[animKeys[Math.floor(tick / 4) % animKeys.length]]?.frame;
+    if (f && al6Pos) drawSpriteByHeight(sp.sheet, f, al6Pos.x, al6Pos.y);
+  }
+
   drawPathWalker("man", "A18", "AW24", "man", 10);
   drawPathWalker("women", "A18", "AU20", "women", 25);
   drawPathWalker("chaud", "A18", "AX26", "chaud", 40);
