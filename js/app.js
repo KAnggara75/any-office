@@ -18,8 +18,8 @@ let kidX = 0, kidDir = 1, kidHiddenUntil = 0;
 let manX = 46, manDir = -1;
 let womenX = 12, womenDir = 1;
 let naviX = 32, naviDir = -1;
-const BLOCKED_WALLS = "K0:K14;AD0:AD14;AN0:AN14;A12:AX14";
-const DOOR_OPENINGS = "E12:F14;M12:N14;AF12:AG14;AP12:AQ14;AD30:AE31";
+const BLOCKED_WALLS = "K0:K14;AD0:AD14;AN0:AN14;A12:AX16";
+const DOOR_OPENINGS = "E12:F16;M12:N16;AF12:AG16;AP12:AQ16;AD30:AE31";
 const blockedCells = new Set();
 
 function applyCellExpr(expr, fn) {
@@ -49,6 +49,40 @@ function initBlockedCells() {
 
 function isBlocked(gx, gy) {
   return blockedCells.has(`${Math.round(gx)},${Math.round(gy)}`);
+}
+
+function findPath(startRef, endRef, maxCols = 55, maxRows = 36) {
+  const s = typeof startRef === "string" ? parseCellRef(startRef) : startRef;
+  const e = typeof endRef === "string" ? parseCellRef(endRef) : endRef;
+  if (!s || !e) return [];
+
+  const key = (x, y) => `${x},${y}`;
+  const queue = [[s.x, s.y]];
+  const parent = new Map([[key(s.x, s.y), null]]);
+  const dirs = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+
+  while (queue.length > 0) {
+    const [cx, cy] = queue.shift();
+    if (cx === e.x && cy === e.y) {
+      const path = [];
+      let cur = key(cx, cy);
+      while (cur) {
+        const [px, py] = cur.split(",").map(Number);
+        path.unshift({ x: px, y: py });
+        cur = parent.get(cur);
+      }
+      return path;
+    }
+    for (const [dx, dy] of dirs) {
+      const nx = cx + dx, ny = cy + dy;
+      if (nx < 0 || ny < 0 || nx >= maxCols || ny >= maxRows) continue;
+      const nk = key(nx, ny);
+      if (parent.has(nk) || isBlocked(nx, ny)) continue;
+      parent.set(nk, key(cx, cy));
+      queue.push([nx, ny]);
+    }
+  }
+  return [];
 }
 
 const AGENT_MODEL_POOL = [
@@ -434,6 +468,7 @@ function render() {
   const doormatPos = parseCellRef("E11");
   if (doormatPos) drawObject("doormat", doormatPos.x, doormatPos.y);
 
+
   // Dinding keliling dari template
   drawPerimeterWalls(cols, rows);
 
@@ -467,11 +502,6 @@ function render() {
   }
   ctx.restore();
 
-  // Dinding horizontal di baris 12 (y = 11), kolom E:F (4..5), M:N (12..13), AF:AG (31..32), AP:AQ (41..42) terbuka
-  for (let x = 1; x < cols - 1; x++) {
-    if ((x >= 4 && x <= 5) || (x >= 12 && x <= 13) || (x >= 31 && x <= 32) || (x >= 41 && x <= 42)) continue;
-    drawObject("wall", x, 11);
-  }
 
   // Pintu kaca di E12 & AD30, pintu terbuka di M12, AF12, AP12
   const glassDoorPos = parseCellRef("E12");
@@ -575,6 +605,13 @@ function render() {
     }
   }
 
+
+  // Dinding horizontal di baris 12 (y = 11), kolom E:F (4..5), M:N (12..13), AF:AG (31..32), AP:AQ (41..42) terbuka
+  for (let x = 1; x < cols - 1; x++) {
+    if ((x >= 4 && x <= 5) || (x >= 12 && x <= 13) || (x >= 31 && x <= 32) || (x >= 41 && x <= 42)) continue;
+    drawObject("wall", x, 11);
+  }
+
   // Ruler & highlight koordinat (opsional)
   if (gridToggle.checked) {
     drawCellHighlights("A1:A5");
@@ -647,33 +684,36 @@ function render() {
     }
   }
 
-  // mari masuk dari AD31 (29,30) -> AD6 (29,5) -> AK6 (36,5)
+  // mari masuk dari AD31 -> AK6 menggunakan BFS wayfinder (menghindari BLOCKED_WALLS)
   if (sprites["mari"]) {
     const sp = sprites["mari"];
-    const totalSteps = 25 + 7;
-    const prog = (tick * 0.25) % (totalSteps + 6);
-    let mx = 29, my = 30, dirKey = "walk_up_right";
-    if (prog <= 25) {
-      my = 30 - prog;
-      dirKey = "walk_up_right";
-    } else if (prog <= totalSteps) {
-      my = 5;
-      mx = 29 + (prog - 25);
-      dirKey = "walk_down_right";
-    } else {
-      mx = 36;
-      my = 5;
-      dirKey = "idle_down_right";
-    }
-    const keys = Object.keys(sp.frames);
-    let animKeys = keys.filter(k => k.includes(dirKey)).sort();
-    if (animKeys.length === 0) animKeys = [keys[0]];
-    const f = sp.frames[animKeys[tick % animKeys.length]]?.frame;
-    if (f) {
-      const targetH = CHAR_HEIGHT;
-      const targetW = Math.round(targetH * (f.w / f.h));
-      ctx.drawImage(sp.sheet, f.x, f.y, f.w, f.h, mx * STEP + Math.round((STEP - targetW) / 2), (my + 1) * STEP - targetH, targetW, targetH);
-      drawBubble(mx, my, "mari");
+    const path = findPath("AD31", "AK6");
+    if (path.length > 0) {
+      const pos = (tick * 0.25) % (path.length + 6);
+      const idx = Math.min(Math.floor(pos), path.length - 1);
+      const nextIdx = Math.min(idx + 1, path.length - 1);
+      const frac = idx < path.length - 1 ? pos - Math.floor(pos) : 0;
+      const cur = path[idx];
+      const next = path[nextIdx];
+      const mx = cur.x + (next.x - cur.x) * frac;
+      const my = cur.y + (next.y - cur.y) * frac;
+      let dirKey = "idle_down_right";
+      if (idx < path.length - 1) {
+        if (next.y < cur.y) dirKey = "walk_up_right";
+        else if (next.y > cur.y) dirKey = "walk_down_right";
+        else if (next.x < cur.x) dirKey = "walk_down_left";
+        else dirKey = "walk_down_right";
+      }
+      const keys = Object.keys(sp.frames);
+      let animKeys = keys.filter(k => k.includes(dirKey)).sort();
+      if (animKeys.length === 0) animKeys = [keys[0]];
+      const f = sp.frames[animKeys[tick % animKeys.length]]?.frame;
+      if (f) {
+        const targetH = CHAR_HEIGHT;
+        const targetW = Math.round(targetH * (f.w / f.h));
+        ctx.drawImage(sp.sheet, f.x, f.y, f.w, f.h, mx * STEP + Math.round((STEP - targetW) / 2), (my + 1) * STEP - targetH, targetW, targetH);
+        drawBubble(mx, my, "mari");
+      }
     }
   }
 
