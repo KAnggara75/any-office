@@ -10,6 +10,7 @@ import (
 	"time"
 
 	office "antigravity-monitor"
+	"antigravity-monitor/internal/local"
 	"antigravity-monitor/internal/proxy"
 )
 
@@ -56,6 +57,7 @@ func NewMux(lsAddr, csrfToken string) http.Handler {
 	mux.HandleFunc("/api/conversation", proxy.ConversationHandler(client, lsAddr, csrfToken, "GetConversation"))
 	mux.HandleFunc("/api/characters", charactersHandler)
 	mux.HandleFunc("/api/agent-states", agentStatesHandler)
+	mux.HandleFunc("/api/last-entry", lastEntryHandler)
 	mux.HandleFunc("/api/reload", reloadHandler)
 
 	return mux
@@ -121,6 +123,11 @@ func agentStatesHandler(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	proxy.WriteJSON(w, http.StatusOK, states)
+}
+
+func lastEntryHandler(w http.ResponseWriter, r *http.Request) {
+	cid := r.URL.Query().Get("id")
+	proxy.WriteJSON(w, http.StatusOK, local.LastEntry(cid))
 }
 
 func reloadHandler(w http.ResponseWriter, r *http.Request) {

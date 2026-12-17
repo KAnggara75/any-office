@@ -29,6 +29,7 @@
     let agentSeatMap = {};
     let askingAgents = new Set();
     let liveAgentStates = {};
+    let deskHitboxes = [];
     try {
       agentModelMap = JSON.parse(localStorage.getItem(AGENT_MODELS_KEY) || "{}");
       agentSeatMap = JSON.parse(localStorage.getItem(AGENT_SEATS_KEY) || "{}");
@@ -462,11 +463,23 @@
       if (wsPos) drawObject("wall_shelf", wsPos.x, wsPos.y);
       const ws2Pos = parseCellRef("AA2");
       if (ws2Pos) drawObject("wall_shelf", ws2Pos.x, ws2Pos.y);
+      deskHitboxes = [];
       WORKSTATIONS.forEach((ws, idx) => {
         const agent = activeAgents24h.find(c => getAgentSeatIdx(c.id) === idx);
         const isRunning = agent && (agent.state?.runState === "RUN_STATE_RUNNING" || liveAgentStates[agent.id] === "working");
         const deskPos = parseCellRef(ws.desk);
-        if (deskPos) drawObject(isRunning ? "laptop_on" : "laptop_off", deskPos.x, deskPos.y);
+        if (deskPos) {
+          drawObject(isRunning ? "laptop_on" : "laptop_off", deskPos.x, deskPos.y);
+          if (agent) {
+            deskHitboxes.push({
+              x: deskPos.x * STEP,
+              y: deskPos.y * STEP,
+              w: 3 * STEP,
+              h: 2 * STEP,
+              agent
+            });
+          }
+        }
         const chairPos = parseCellRef(ws.chair);
         if (chairPos) drawObject("chair_up_blue", chairPos.x, chairPos.y);
       });
@@ -870,6 +883,37 @@
     }
 
     document.getElementById("raffleBtn").addEventListener("click", raffleAgentModels);
+
+    canvas.addEventListener("click", async (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const mx = (e.clientX - rect.left) * (canvas.width / rect.width);
+      const my = (e.clientY - rect.top) * (canvas.height / rect.height);
+      const hit = deskHitboxes.find(b => mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h);
+      if (!hit) return;
+
+      const box = document.getElementById("lastEntryBox");
+      const contentEl = document.getElementById("lastEntryContent");
+      box.style.display = "block";
+      const title = hit.agent.annotations?.title || hit.agent.state?.summary || hit.agent.id;
+      contentEl.textContent = `Memuat entri terakhir ${title}...`;
+
+      try {
+        const res = await fetch(`/api/last-entry?id=${encodeURIComponent(hit.agent.id)}`);
+        const entry = await res.json();
+        const raw = typeof entry.content === "string"
+          ? entry.content
+          : JSON.stringify(entry, null, 2);
+        const text = raw
+          .replace(/Created At:[^\n]*\n?/g, "")
+          .replace(/Completed At:[^\n]*\n?/g, "")
+          .replace(/Command exited with code \d+\.?\n?/g, "")
+          .replace(/No output from the command\.?\n?/g, "")
+          .trim();
+        contentEl.textContent = `[${entry.type || "INFO"}] ${title}\n\n${text.slice(0, 500)}`;
+      } catch (err) {
+        contentEl.textContent = `Gagal memuat entri terakhir: ${err.message}`;
+      }
+    });
 
     window.addEventListener("resize", render);
     init();
